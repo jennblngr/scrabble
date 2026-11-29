@@ -8,15 +8,19 @@ name: Preview
 # Actions): CLOUDFLARE_API_TOKEN (permission "Cloudflare Pages: Edit") and
 # CLOUDFLARE_ACCOUNT_ID. Without them, the job succeeds without publishing
 # anything, as on pull requests from Dependabot, which get no secrets.
+#
+# When the pull request is closed, merged or not, its preview is deleted.
 on:
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, closed]
 
 permissions:
   contents: read
   pull-requests: write
 
-# A newer push to the same pull request replaces the preview being published.
+# A newer push to the same pull request replaces the preview being published,
+# and closing the pull request cancels a publication still in progress.
 concurrency:
   group: preview-${{ github.event.pull_request.number }}
   cancel-in-progress: true
@@ -27,6 +31,7 @@ env:
 jobs:
   preview:
     name: Frontend preview
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -105,4 +110,68 @@ jobs:
             gh api -X PATCH "repos/$REPO/issues/comments/$id" -f body="$body" >/dev/null
           else
             gh api "repos/$REPO/issues/$NUMBER/comments" -f body="$body" >/dev/null
+          fi
+
+  cleanup:
+    name: Delete the frontend preview
+    if: github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      BRANCH: pr-${{ github.event.pull_request.number }}
+    steps:
+      # Every deployment of the pull request's branch, the one behind its
+      # address included (hence force=true). IDs are listed before anything is
+      # deleted, so that deletions do not shift the pages being read.
+      - name: Delete the deployments of this pull request
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::notice title=No cleanup::The Cloudflare secrets are not set: nothing to delete."
+            exit 0
+          fi
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PROJECT/deployments"
+          auth="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+
+          ids=""
+          for page in $(seq 1 100); do
+            response=$(curl -sS -H "$auth" "$api?env=preview&page=$page&per_page=25")
+            if [ "$(jq -r '.success' <<< "$response")" != "true" ]; then
+              if jq -e '.errors[]? | select(.code == 8000007 or (.message | test("not found"; "i")))' \
+                <<< "$response" >/dev/null; then
+                echo "The Pages project does not exist: nothing to delete."
+                exit 0
+              fi
+              echo "::error::Could not list the deployments: $(jq -c '.errors' <<< "$response")"
+              exit 1
+            fi
+            [ "$(jq '.result | length' <<< "$response")" -eq 0 ] && break
+            ids="$ids $(jq -r --arg branch "$BRANCH" \
+              '.result[] | select(.deployment_trigger.metadata.branch == $branch) | .id' <<< "$response")"
+          done
+
+          count=0
+          for id in $ids; do
+            response=$(curl -sS -X DELETE -H "$auth" "$api/$id?force=true")
+            if [ "$(jq -r '.success' <<< "$response")" != "true" ]; then
+              echo "::error::Could not delete deployment $id: $(jq -c '.errors' <<< "$response")"
+              exit 1
+            fi
+            count=$((count + 1))
+          done
+          echo "Deleted $count deployment(s) of $BRANCH."
+
+      - name: Mark the preview comment as removed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          marker='<!-- frontend-preview -->'
+          id=$(gh api "repos/$REPO/issues/$NUMBER/comments" --paginate \
+            --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -n 1)
+          if [ -n "$id" ]; then
+            body="$marker
+          **Frontend preview** removed: the pull request is closed."
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -f body="$body" >/dev/null
           fi
