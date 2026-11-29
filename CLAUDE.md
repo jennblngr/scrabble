@@ -32,6 +32,8 @@ type(scope): description
 
 Il décrit le **résultat d'ensemble**, du point de vue de la personne qui utilise l'application : ce que la PR apporte ou corrige, pas comment.
 
+Son format est vérifié automatiquement par le check `PR title` (`.github/workflows/pr-title.yml`) : une PR dont le titre ne respecte pas le format commun est bloquée jusqu'à ce qu'il soit corrigé.
+
 ### Commits de développement
 
 Chacun décrit **son étape précise**, plus concrète que le titre de la PR. Un commit ne porte jamais le même titre que sa PR, pour ne pas créer de doublon avec le commit de fusion.
