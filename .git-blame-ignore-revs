@@ -1,0 +1,5 @@
+# Commits that only reformat code, skipped by `git blame`.
+# Locally: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# chore: reformat the whole codebase with prettier
+b905acedd880a4cdc9c3b0a1a39a575fdb1ccaec
