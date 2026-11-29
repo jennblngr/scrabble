@@ -63,7 +63,7 @@ export interface GameState {
   status: GameStatus;
   board: Board;
   bagCount: number;
-  /** 2 to 4 players, in turn order. */
+  /** 2 to 4 players, in turn order. Only the receiving player's own rack is filled in. */
   players: Player[];
   currentPlayerId: string;
   consecutivePasses: number;

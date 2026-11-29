@@ -31,7 +31,7 @@ export function createLocalConnection(): GameConnection {
 
   // The engine mutates its board in place, while the page compares each state
   // with the previous one: hand it a copy, like a state coming off the wire.
-  const snapshot = (): GameState => JSON.parse(JSON.stringify(toPublicState(game)));
+  const snapshot = (): GameState => JSON.parse(JSON.stringify(toPublicState(game, DEMO_PLAYER)));
 
   function publish() {
     handlers?.onState(snapshot());

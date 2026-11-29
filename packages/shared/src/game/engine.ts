@@ -62,13 +62,18 @@ export function createGame(id: string, usernames: string[]): InternalGame {
   };
 }
 
-export function toPublicState(game: InternalGame): GameState {
+/**
+ * The game as `viewer` may see it: the bag is reduced to its size, and every
+ * rack but the viewer's own is emptied. A viewer who is not in the game sees
+ * no rack at all.
+ */
+export function toPublicState(game: InternalGame, viewer: string): GameState {
   return {
     id: game.id,
     status: game.status,
     board: game.board,
     bagCount: game.bag.length,
-    players: game.players,
+    players: game.players.map((p) => (p.username === viewer ? p : { ...p, rack: [] })),
     currentPlayerId: game.currentPlayerId,
     consecutivePasses: game.consecutivePasses,
     lastMove: game.lastMove,

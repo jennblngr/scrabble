@@ -71,9 +71,20 @@ describe("createGame", () => {
 
 describe("toPublicState", () => {
   it("exposes the number of tiles left, not the bag itself", () => {
-    const state = toPublicState(setup(["MOTSAEI", "SOLEEEE"]));
+    const state = toPublicState(setup(["MOTSAEI", "SOLEEEE"]), "alice");
     expect(state.bagCount).toBe(5);
     expect(state).not.toHaveProperty("bag");
+  });
+
+  it("only shows the viewer their own rack", () => {
+    const game = setup(["MOTSAEI", "SOLEEEE"]);
+    const racks = (viewer: string) => toPublicState(game, viewer).players.map((p) => p.rack.map((t) => t.letter));
+
+    expect(racks("alice")).toEqual([["M", "O", "T", "S", "A", "E", "I"], []]);
+    expect(racks("bob")).toEqual([[], ["S", "O", "L", "E", "E", "E", "E"]]);
+    expect(racks("mallory")).toEqual([[], []]);
+    // The game itself keeps every rack.
+    expect(letters(game, "bob")).toHaveLength(7);
   });
 });
 

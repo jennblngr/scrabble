@@ -40,7 +40,11 @@ export function setupSocket(app: FastifyInstance, httpServer: HttpServer) {
     function broadcastState(game: InternalGame) {
       const room = `game:${game.id}`;
       socket.join(room);
-      io.to(room).emit("game:state", toPublicState(game));
+      // One state per socket: each player only receives their own rack.
+      for (const socketId of io.sockets.adapter.rooms.get(room) ?? []) {
+        const member = io.sockets.sockets.get(socketId);
+        member?.emit("game:state", toPublicState(game, member.username));
+      }
     }
 
     socket.on("game:join", async (gameId) => {
@@ -48,7 +52,7 @@ export function setupSocket(app: FastifyInstance, httpServer: HttpServer) {
         if (!gameId) throw new Error("gameId manquant.");
         const game = await loadGame(gameId);
         socket.join(`game:${game.id}`);
-        socket.emit("game:state", toPublicState(game));
+        socket.emit("game:state", toPublicState(game, socket.username));
       } catch (err) {
         socket.emit("game:error", (err as Error).message);
       }
