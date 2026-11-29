@@ -21,6 +21,8 @@ jobs:
       # Type-checks and builds shared, backend and frontend: a broken commit
       # stops here and never reaches the VPS.
       - run: npm run build
+      # Unit tests of the game engine: a failing test blocks the deploy too.
+      - run: npm test
 
   deploy:
     name: Deploy to VPS
