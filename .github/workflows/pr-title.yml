@@ -1,0 +1,41 @@
+name: PR title
+
+# The pull request title becomes the merge commit on main: refuse it when it
+# does not follow the format described in CLAUDE.md. "edited" is in the list so
+# that fixing the title runs the check again.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened]
+
+# Only what is needed to read the check script of this repository.
+permissions:
+  contents: read
+
+# A newer event on the same pull request replaces the run in progress.
+concurrency:
+  group: pr-title-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-title:
+    name: PR title
+    runs-on: ubuntu-latest
+    steps:
+      # One file is enough: fetching it is faster than a checkout.
+      - name: Fetch the check script
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          gh api -H 'Accept: application/vnd.github.raw' \
+            "repos/$REPO/contents/.github/scripts/check-pr-title.mjs?ref=$SHA" \
+            > "$RUNNER_TEMP/check-pr-title.mjs"
+
+      # The title is untrusted input: it goes through the environment and is
+      # never interpolated into the command line.
+      - name: Check the pull request title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: node "$RUNNER_TEMP/check-pr-title.mjs"
