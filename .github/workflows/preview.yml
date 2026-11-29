@@ -1,0 +1,177 @@
+name: Preview
+
+# Publishes the frontend of each pull request on Cloudflare Pages, so that the
+# interface can be tried before merging. There is no backend behind a preview:
+# only the in-browser demo (#/demo) is playable there.
+#
+# Needs two secrets in the repository (Settings > Secrets and variables >
+# Actions): CLOUDFLARE_API_TOKEN (permission "Cloudflare Pages: Edit") and
+# CLOUDFLARE_ACCOUNT_ID. Without them, the job succeeds without publishing
+# anything, as on pull requests from Dependabot, which get no secrets.
+#
+# When the pull request is closed, merged or not, its preview is deleted.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, closed]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+# A newer push to the same pull request replaces the preview being published,
+# and closing the pull request cancels a publication still in progress.
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  PROJECT: scrabble-preview
+
+jobs:
+  preview:
+    name: Frontend preview
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Check the Cloudflare secrets
+        id: secrets
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=No preview::CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is not set: nothing is published."
+          fi
+
+      - if: steps.secrets.outputs.available == 'true'
+        uses: actions/checkout@v4
+      - if: steps.secrets.outputs.available == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.secrets.outputs.available == 'true'
+        run: npm ci
+      - if: steps.secrets.outputs.available == 'true'
+        run: npm run build:frontend
+
+      # The first run creates the Pages project; later runs reuse it.
+      - name: Create the Cloudflare Pages project if needed
+        if: steps.secrets.outputs.available == 'true'
+        run: |
+          if ! npx --yes wrangler@4 pages project list | grep -qw "$PROJECT"; then
+            npx --yes wrangler@4 pages project create "$PROJECT" --production-branch main
+          fi
+
+      # Each pull request gets a stable address, pr-<number>.<subdomain>.pages.dev.
+      # The subdomain is read from wrangler's output: Cloudflare picks another
+      # one than the project name when that name is taken.
+      - name: Publish the preview
+        id: deploy
+        if: steps.secrets.outputs.available == 'true'
+        env:
+          BRANCH: pr-${{ github.event.pull_request.number }}
+        run: |
+          set -o pipefail
+          npx --yes wrangler@4 pages deploy packages/frontend/dist \
+            --project-name "$PROJECT" --branch "$BRANCH" --commit-dirty=true \
+            | tee "$RUNNER_TEMP/wrangler.log"
+          url=$(grep -oE "https://$BRANCH\.[a-z0-9-]+\.pages\.dev" "$RUNNER_TEMP/wrangler.log" | tail -n 1)
+          if [ -z "$url" ]; then
+            url=$(grep -oE 'https://[a-z0-9.-]+\.pages\.dev' "$RUNNER_TEMP/wrangler.log" | tail -n 1)
+          fi
+          if [ -z "$url" ]; then
+            echo "::error::No pages.dev address found in the wrangler output."
+            exit 1
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      # One comment per pull request, updated on each push instead of piling up.
+      - name: Comment the preview address
+        if: steps.secrets.outputs.available == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          URL: ${{ steps.deploy.outputs.url }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          marker='<!-- frontend-preview -->'
+          body="$marker
+          **Frontend preview** for ${SHA:0:7}: [$URL/#/demo]($URL/#/demo)
+
+          Only the demo is playable: a preview has no backend, so the login page shows an error."
+          id=$(gh api "repos/$REPO/issues/$NUMBER/comments" --paginate \
+            --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -f body="$body" >/dev/null
+          else
+            gh api "repos/$REPO/issues/$NUMBER/comments" -f body="$body" >/dev/null
+          fi
+
+  cleanup:
+    name: Delete the frontend preview
+    if: github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      BRANCH: pr-${{ github.event.pull_request.number }}
+    steps:
+      # Every deployment of the pull request's branch, the one behind its
+      # address included (hence force=true). IDs are listed before anything is
+      # deleted, so that deletions do not shift the pages being read.
+      - name: Delete the deployments of this pull request
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::notice title=No cleanup::The Cloudflare secrets are not set: nothing to delete."
+            exit 0
+          fi
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PROJECT/deployments"
+          auth="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+
+          ids=""
+          for page in $(seq 1 100); do
+            response=$(curl -sS -H "$auth" "$api?env=preview&page=$page&per_page=25")
+            if [ "$(jq -r '.success' <<< "$response")" != "true" ]; then
+              if jq -e '.errors[]? | select(.code == 8000007 or (.message | test("not found"; "i")))' \
+                <<< "$response" >/dev/null; then
+                echo "The Pages project does not exist: nothing to delete."
+                exit 0
+              fi
+              echo "::error::Could not list the deployments: $(jq -c '.errors' <<< "$response")"
+              exit 1
+            fi
+            [ "$(jq '.result | length' <<< "$response")" -eq 0 ] && break
+            ids="$ids $(jq -r --arg branch "$BRANCH" \
+              '.result[] | select(.deployment_trigger.metadata.branch == $branch) | .id' <<< "$response")"
+          done
+
+          count=0
+          for id in $ids; do
+            response=$(curl -sS -X DELETE -H "$auth" "$api/$id?force=true")
+            if [ "$(jq -r '.success' <<< "$response")" != "true" ]; then
+              echo "::error::Could not delete deployment $id: $(jq -c '.errors' <<< "$response")"
+              exit 1
+            fi
+            count=$((count + 1))
+          done
+          echo "Deleted $count deployment(s) of $BRANCH."
+
+      - name: Mark the preview comment as removed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          marker='<!-- frontend-preview -->'
+          id=$(gh api "repos/$REPO/issues/$NUMBER/comments" --paginate \
+            --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -n 1)
+          if [ -n "$id" ]; then
+            body="$marker
+          **Frontend preview** removed: the pull request is closed."
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -f body="$body" >/dev/null
+          fi
