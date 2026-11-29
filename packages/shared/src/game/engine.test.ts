@@ -55,7 +55,10 @@ describe("createGame", () => {
       lastMove: null,
       recentMoves: [],
     });
-    expect(game.players.map((p) => [p.username, p.score])).toEqual([["alice", 0], ["bob", 0]]);
+    expect(game.players.map((p) => [p.username, p.score])).toEqual([
+      ["alice", 0],
+      ["bob", 0],
+    ]);
     expect(game.board.flat().every((c) => c.letter === null)).toBe(true);
   });
 
@@ -119,7 +122,11 @@ describe("applyPlace", () => {
       username: "alice",
       words: ["MOT"],
       score: 8,
-      cells: [{ row: 7, col: 6 }, { row: 7, col: 7 }, { row: 7, col: 8 }],
+      cells: [
+        { row: 7, col: 6 },
+        { row: 7, col: 7 },
+        { row: 7, col: 8 },
+      ],
     };
     expect(game.lastMove).toEqual(lastMove);
     expect(game.recentMoves).toEqual([{ ...lastMove, kind: "place", tileCount: 3 }]);

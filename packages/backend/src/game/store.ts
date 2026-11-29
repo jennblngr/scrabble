@@ -21,7 +21,7 @@ export async function listGames(username: string): Promise<GameSummary[]> {
      JOIN game_players p ON p.game_id = g.id
      WHERE g.id IN (SELECT game_id FROM game_players WHERE username = $1)
      ORDER BY g.updated_at DESC, g.id, p.seat NULLS LAST, p.username ASC`,
-    [username]
+    [username],
   );
 
   const byId = new Map<string, GameSummary>();
@@ -56,7 +56,7 @@ export async function getMoveStats(username: string): Promise<MoveStats> {
   const { rows } = await pool.query(
     `SELECT AVG(score)::float8 AS average, MAX(score) AS best
      FROM moves WHERE username = $1 AND kind = 'place'`,
-    [username]
+    [username],
   );
   return { averageMoveScore: rows[0].average, bestMoveScore: rows[0].best };
 }
@@ -73,7 +73,7 @@ export async function loadGame(id: string): Promise<InternalGame> {
     // Games created before seats existed have none; with only 2 players,
     // their order doesn't matter for turn rotation.
     `SELECT username, score, rack FROM game_players WHERE game_id = $1 ORDER BY seat NULLS LAST, username`,
-    [id]
+    [id],
   );
   const players = playerRows.map((p) => ({
     id: p.username,
@@ -84,13 +84,13 @@ export async function loadGame(id: string): Promise<InternalGame> {
 
   const { rows: lastMoveRows } = await pool.query(
     `SELECT username, words, score, tiles FROM moves WHERE game_id = $1 AND kind = 'place' ORDER BY created_at DESC LIMIT 1`,
-    [id]
+    [id],
   );
   const lastMoveRow = lastMoveRows[0];
 
   const { rows: recentRows } = await pool.query(
     `SELECT username, kind, words, score, tiles FROM moves WHERE game_id = $1 ORDER BY created_at DESC LIMIT $2`,
-    [id, recentMovesLimit(players.length)]
+    [id, recentMovesLimit(players.length)],
   );
   const recentMoves: InternalGame["recentMoves"] = recentRows.reverse().map((m) => {
     // tiles holds the placed tiles for a place, the exchanged rack tile ids
@@ -102,9 +102,7 @@ export async function loadGame(id: string): Promise<InternalGame> {
       words: m.kind === "place" ? (m.words as { word: string }[]).map((w) => w.word) : [],
       score: m.score,
       cells:
-        m.kind === "place"
-          ? (tiles as { row: number; col: number }[]).map((t) => ({ row: t.row, col: t.col }))
-          : [],
+        m.kind === "place" ? (tiles as { row: number; col: number }[]).map((t) => ({ row: t.row, col: t.col })) : [],
       tileCount: tiles.length,
     };
   });
@@ -130,7 +128,7 @@ export async function loadGame(id: string): Promise<InternalGame> {
       : null,
     recentMoves,
     isFirstMove: row.board.every((line: unknown[]) =>
-      (line as { letter: string | null }[]).every((cell) => cell.letter === null)
+      (line as { letter: string | null }[]).every((cell) => cell.letter === null),
     ),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -148,7 +146,7 @@ export async function deleteGame(gameId: string): Promise<void> {
 export async function markReminded(gameId: string): Promise<void> {
   const { rows } = await pool.query(
     `UPDATE games SET last_reminded_at = now() WHERE id = $1 RETURNING last_reminded_at`,
-    [gameId]
+    [gameId],
   );
   const cached = cache.get(gameId);
   if (cached) cached.lastRemindedAt = rows[0].last_reminded_at;
@@ -174,7 +172,7 @@ export async function persistGame(game: InternalGame): Promise<void> {
       game.consecutivePasses,
       game.createdAt,
       game.updatedAt,
-    ]
+    ],
   );
 
   for (const [seat, player] of game.players.entries()) {
@@ -185,7 +183,7 @@ export async function persistGame(game: InternalGame): Promise<void> {
          seat = EXCLUDED.seat,
          score = EXCLUDED.score,
          rack = EXCLUDED.rack`,
-      [game.id, player.username, seat, player.score, JSON.stringify(player.rack)]
+      [game.id, player.username, seat, player.score, JSON.stringify(player.rack)],
     );
   }
 }
@@ -196,10 +194,14 @@ export async function recordMove(
   kind: "place" | "pass" | "exchange",
   tiles: unknown,
   words: unknown,
-  score: number
+  score: number,
 ): Promise<void> {
-  await pool.query(
-    `INSERT INTO moves (game_id, username, kind, tiles, words, score) VALUES ($1, $2, $3, $4, $5, $6)`,
-    [gameId, username, kind, JSON.stringify(tiles ?? null), JSON.stringify(words ?? null), score]
-  );
+  await pool.query(`INSERT INTO moves (game_id, username, kind, tiles, words, score) VALUES ($1, $2, $3, $4, $5, $6)`, [
+    gameId,
+    username,
+    kind,
+    JSON.stringify(tiles ?? null),
+    JSON.stringify(words ?? null),
+    score,
+  ]);
 }

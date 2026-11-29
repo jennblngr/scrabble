@@ -392,7 +392,9 @@ body {
   border-radius: 10px;
   border: 1px solid var(--color-border);
   background: var(--color-bg-elevated);
-  transition: background-color 0.4s ease, border-color 0.4s ease;
+  transition:
+    background-color 0.4s ease,
+    border-color 0.4s ease;
 }
 
 .scores__col--center {
@@ -460,19 +462,38 @@ body {
 }
 
 @keyframes score-halo {
-  0% { box-shadow: 0 0 0 0 var(--player-accent); }
-  15% { box-shadow: 0 0 0 4px var(--player-accent); }
-  78% { box-shadow: 0 0 0 4px var(--player-accent); }
-  100% { box-shadow: 0 0 0 0 var(--player-accent); }
+  0% {
+    box-shadow: 0 0 0 0 var(--player-accent);
+  }
+  15% {
+    box-shadow: 0 0 0 4px var(--player-accent);
+  }
+  78% {
+    box-shadow: 0 0 0 4px var(--player-accent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 var(--player-accent);
+  }
 }
 
 @keyframes score-plus {
-  0% { opacity: 0; transform: translateY(4px); }
-  20% { opacity: 1; transform: translateY(0); }
-  75% { opacity: 1; transform: translateY(-2px); }
-  100% { opacity: 0; transform: translateY(-10px); }
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  75% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
 }
-
 
 .game__status {
   flex: 1;
@@ -589,8 +610,13 @@ body {
 }
 
 @keyframes bag-count-flash {
-  0%, 100% { color: var(--color-text-muted); }
-  50% { color: var(--color-accent); }
+  0%,
+  100% {
+    color: var(--color-text-muted);
+  }
+  50% {
+    color: var(--color-accent);
+  }
 }
 
 .board-viewport {
@@ -763,11 +789,36 @@ body {
   font-weight: 700;
 }
 
-.board__cell--TW { background: var(--board-mt-bg); color: var(--board-mt-text); font-size: var(--board-bonus-font); font-weight: 700; }
-.board__cell--DW { background: var(--board-md-bg); color: var(--board-md-text); font-size: var(--board-bonus-font); font-weight: 700; }
-.board__cell--TL { background: var(--board-lt-bg); color: var(--board-lt-text); font-size: var(--board-bonus-font); font-weight: 700; }
-.board__cell--DL { background: var(--board-ld-bg); color: var(--board-ld-text); font-size: var(--board-bonus-font); font-weight: 700; }
-.board__cell--CENTER { background: var(--board-md-bg); color: var(--board-md-text); font-size: var(--board-center-font); font-weight: 700; }
+.board__cell--TW {
+  background: var(--board-mt-bg);
+  color: var(--board-mt-text);
+  font-size: var(--board-bonus-font);
+  font-weight: 700;
+}
+.board__cell--DW {
+  background: var(--board-md-bg);
+  color: var(--board-md-text);
+  font-size: var(--board-bonus-font);
+  font-weight: 700;
+}
+.board__cell--TL {
+  background: var(--board-lt-bg);
+  color: var(--board-lt-text);
+  font-size: var(--board-bonus-font);
+  font-weight: 700;
+}
+.board__cell--DL {
+  background: var(--board-ld-bg);
+  color: var(--board-ld-text);
+  font-size: var(--board-bonus-font);
+  font-weight: 700;
+}
+.board__cell--CENTER {
+  background: var(--board-md-bg);
+  color: var(--board-md-text);
+  font-size: var(--board-center-font);
+  font-weight: 700;
+}
 
 .rack {
   display: flex;
@@ -861,8 +912,14 @@ body {
 }
 
 @keyframes tile-exchange-out {
-  0% { opacity: 1; transform: scale(1); }
-  100% { opacity: 0; transform: scale(0.3); }
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
 }
 
 /* The replacement tile that swaps into the slot right as tile-exchange-out
@@ -874,8 +931,14 @@ body {
 }
 
 @keyframes tile-exchange-in {
-  0% { opacity: 0; transform: scale(0.3); }
-  100% { opacity: 1; transform: scale(1); }
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 /* Marks a tile an opponent placed since this player's last turn (see
@@ -917,54 +980,100 @@ body {
      sync with the background (see word-box-fade-in/-out above), so the text
      stays legible as the badge goes from dashed to filled. In dark mode
      both tokens are the same value, so this is a no-op there. */
-  animation: word-box-float-out 1.6s ease forwards, word-box-score-text 1.6s ease forwards;
+  animation:
+    word-box-float-out 1.6s ease forwards,
+    word-box-score-text 1.6s ease forwards;
 }
 
 /* Flipped badge (top-row word) sits below the word, so it should drift
    further down and away as it fades, not up into the word. */
 .board__word-box--played.board__word-box--flip .board__word-box__score {
-  animation: word-box-float-out-flip 1.6s ease forwards, word-box-score-text 1.6s ease forwards;
+  animation:
+    word-box-float-out-flip 1.6s ease forwards,
+    word-box-score-text 1.6s ease forwards;
 }
 
 /* The dashed look fades out right as the filled one fades in, so the two read
    as a single cross-fade. Shared by the outline and the badge. */
 @keyframes word-box-fade-out {
-  0% { opacity: 1; }
-  15% { opacity: 0; }
-  100% { opacity: 0; }
+  0% {
+    opacity: 1;
+  }
+  15% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 
 @keyframes word-box-fade-in {
-  0% { opacity: 0; }
-  15% { opacity: 1; }
-  100% { opacity: 1; }
+  0% {
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+  }
 }
 
 @keyframes word-box-score-text {
-  0% { color: var(--board-overlay-text-before); }
-  15% { color: var(--board-overlay-text-after); }
-  100% { color: var(--board-overlay-text-after); }
+  0% {
+    color: var(--board-overlay-text-before);
+  }
+  15% {
+    color: var(--board-overlay-text-after);
+  }
+  100% {
+    color: var(--board-overlay-text-after);
+  }
 }
 
 /* Starts where the preview badge already sits (no re-entry) and leaves by
    drifting up as it fades. */
 @keyframes word-box-float-out {
-  0% { opacity: 1; transform: translate(-50%, 0); }
-  78% { opacity: 1; transform: translate(-50%, -2px); }
-  100% { opacity: 0; transform: translate(-50%, -10px); }
+  0% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  78% {
+    opacity: 1;
+    transform: translate(-50%, -2px);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -10px);
+  }
 }
 
 /* Same, mirrored: the flipped badge sits below the word, so it drifts down. */
 @keyframes word-box-float-out-flip {
-  0% { opacity: 1; transform: translate(-50%, 0); }
-  78% { opacity: 1; transform: translate(-50%, 2px); }
-  100% { opacity: 0; transform: translate(-50%, 10px); }
+  0% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  78% {
+    opacity: 1;
+    transform: translate(-50%, 2px);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
 }
 
 @keyframes word-box-dismiss {
-  0% { opacity: 1; }
-  78% { opacity: 1; }
-  100% { opacity: 0; }
+  0% {
+    opacity: 1;
+  }
+  78% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 
 .toast {

@@ -10,7 +10,7 @@ interface ZoomableBoardProps {
     row: number,
     col: number,
     letter: string,
-    isBlank: boolean
+    isBlank: boolean,
   ) => {
     onPointerDown: (e: ReactPointerEvent<HTMLButtonElement>) => void;
   };
@@ -234,10 +234,7 @@ export function ZoomableBoard({
 
   return (
     <div ref={viewportRef} className="board-viewport" onPointerDown={handlePointerDown}>
-      <div
-        className="board-viewport__inner"
-        style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
-      >
+      <div className="board-viewport__inner" style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}>
         <Board
           board={board}
           pending={pending}
@@ -257,7 +254,16 @@ export function ZoomableBoard({
           aria-label="Réinitialiser le zoom"
           title="Réinitialiser le zoom"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
             <circle cx="11" cy="11" r="7"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             <line x1="8" y1="11" x2="14" y2="11"></line>

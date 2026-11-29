@@ -90,9 +90,7 @@ export function createLocalConnection(): GameConnection {
       } catch (err) {
         if (!(err instanceof MoveError)) throw err;
         handlers?.onError(
-          unknown.length > 0
-            ? `« ${unknown[0]} » n'est pas dans le dictionnaire réduit de la démo.`
-            : err.message
+          unknown.length > 0 ? `« ${unknown[0]} » n'est pas dans le dictionnaire réduit de la démo.` : err.message,
         );
       }
     },

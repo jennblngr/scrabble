@@ -47,7 +47,13 @@ export function rack(letters: string, idPrefix = "r"): RackTile[] {
  * Like `tiles`, but each tile is taken from `fromRack`: a lowercase letter
  * uses one of the rack's blanks.
  */
-export function tilesFromRack(fromRack: RackTile[], word: string, row: number, col: number, dir: Dir = "H"): PlacedTile[] {
+export function tilesFromRack(
+  fromRack: RackTile[],
+  word: string,
+  row: number,
+  col: number,
+  dir: Dir = "H",
+): PlacedTile[] {
   const used = new Set<string>();
   return tiles(word, row, col, dir).map((t) => {
     const wanted = t.isBlank ? "" : t.letter;

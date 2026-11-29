@@ -8,10 +8,7 @@ const DICTIONARY_PATH = path.join(here, "..", "..", "data", "dictionary", "fr.tx
 function normalize(word: string): string {
   // French Scrabble tiles carry no accents, so lookups are done on the
   // unaccented, uppercased form (ÉCOLE -> ECOLE).
-  return word
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toUpperCase();
+  return word.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase();
 }
 
 let words: Set<string> | null = null;
@@ -24,7 +21,7 @@ export function loadDictionary(): Set<string> {
       .split("\n")
       .map((w) => w.trim())
       .filter((w) => w.length > 0 && !w.startsWith("#"))
-      .map(normalize)
+      .map(normalize),
   );
   return words;
 }

@@ -20,7 +20,7 @@ export function validateAndExtractWords(
   board: Board,
   placed: PlacedTile[],
   isFirstMove: boolean,
-  isValidWord: WordValidator
+  isValidWord: WordValidator,
 ): WordCells[] {
   if (placed.length === 0) {
     throw new MoveError("Aucune tuile posée.");
@@ -56,7 +56,8 @@ export function validateAndExtractWords(
     return board[row][col].letter;
   };
 
-  const direction: "H" | "V" = singleRow && placed.length > 1 ? "H" : singleCol && placed.length > 1 ? "V" : singleRow ? "H" : "V";
+  const direction: "H" | "V" =
+    singleRow && placed.length > 1 ? "H" : singleCol && placed.length > 1 ? "V" : singleRow ? "H" : "V";
 
   // Check there are no gaps between placed tiles along the main axis
   // (existing tiles are allowed to fill the gaps).
@@ -129,7 +130,7 @@ function hasAdjacentExistingTile(board: Board, row: number, col: number): boolea
     [row, col + 1],
   ];
   return neighbors.some(
-    ([r, c]) => r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE && board[r][c].letter !== null
+    ([r, c]) => r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE && board[r][c].letter !== null,
   );
 }
 
@@ -137,7 +138,7 @@ function extractWord(
   occupied: (row: number, col: number) => string | null,
   row: number,
   col: number,
-  direction: "H" | "V"
+  direction: "H" | "V",
 ): WordCells {
   const dr = direction === "V" ? 1 : 0;
   const dc = direction === "H" ? 1 : 0;

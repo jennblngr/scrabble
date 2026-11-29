@@ -108,7 +108,7 @@ app.post<{ Body: { subscription: { endpoint: string; keys: { p256dh: string; aut
     if (!username) return reply.code(401).send({ error: "Non authentifié" });
     await saveSubscription(username, req.body.subscription);
     return { ok: true };
-  }
+  },
 );
 
 await app.ready();

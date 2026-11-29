@@ -17,7 +17,7 @@ let dbAccounts: KnownPlayer[] = [];
 
 export async function loadAccounts(): Promise<void> {
   const { rows } = await pool.query<{ username: string; password_hash: string }>(
-    `SELECT username, password_hash FROM accounts ORDER BY created_at, username`
+    `SELECT username, password_hash FROM accounts ORDER BY created_at, username`,
   );
   dbAccounts = rows.map((r) => ({ username: r.username, passwordHash: r.password_hash }));
 }
@@ -68,7 +68,7 @@ export async function createInvitation(kind: InvitationKind, rawUsername: string
   await pool.query(
     `INSERT INTO invitations (token_hash, kind, username, created_by, expires_at)
      VALUES ($1, $2, $3, $4, now() + make_interval(days => $5))`,
-    [hashToken(token), kind, username, createdBy, INVITATION_TTL_DAYS]
+    [hashToken(token), kind, username, createdBy, INVITATION_TTL_DAYS],
   );
   return token;
 }
@@ -78,7 +78,7 @@ export async function findInvitation(token: string): Promise<{ kind: InvitationK
   const { rows } = await pool.query(
     `SELECT kind, username FROM invitations
      WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now()`,
-    [hashToken(token)]
+    [hashToken(token)],
   );
   return rows[0] ?? null;
 }
@@ -99,7 +99,7 @@ export async function acceptInvitation(token: string, password: string): Promise
       `UPDATE invitations SET used_at = now()
        WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now()
        RETURNING kind, username`,
-      [hashToken(token)]
+      [hashToken(token)],
     );
     const invitation = rows[0];
     if (!invitation) throw new InvitationError("Ce lien n'est plus valide.");
@@ -116,7 +116,7 @@ export async function acceptInvitation(token: string, password: string): Promise
       await client.query(
         `INSERT INTO accounts (username, password_hash) VALUES ($1, $2)
          ON CONFLICT (username) DO UPDATE SET password_hash = EXCLUDED.password_hash`,
-        [invitation.username, passwordHash]
+        [invitation.username, passwordHash],
       );
     }
     await client.query("COMMIT");

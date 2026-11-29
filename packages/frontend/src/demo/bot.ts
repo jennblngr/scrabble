@@ -17,7 +17,7 @@ export function findBotMove(
   game: InternalGame,
   username: string,
   words: readonly string[],
-  isValidWord: WordValidator
+  isValidWord: WordValidator,
 ): PlacedTile[] | null {
   const rack = game.players.find((p) => p.username === username)?.rack ?? [];
   if (rack.length === 0) return null;

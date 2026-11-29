@@ -19,9 +19,7 @@ interface GameProps {
   banner?: ReactNode;
 }
 
-type DragPayload =
-  | { source: "rack"; rackTileId: string }
-  | { source: "board"; fromRow: number; fromCol: number };
+type DragPayload = { source: "rack"; rackTileId: string } | { source: "board"; fromRow: number; fromCol: number };
 
 interface PendingDrag {
   payload: DragPayload;
@@ -109,7 +107,9 @@ function moveKey(move: RecentMove): string {
 }
 
 function MoveSummary({ move, isMe, third }: { move: RecentMove; isMe: boolean; third: boolean }) {
-  const who = <strong className={third ? "game__status-name--third" : undefined}>{isMe ? "Vous" : move.username}</strong>;
+  const who = (
+    <strong className={third ? "game__status-name--third" : undefined}>{isMe ? "Vous" : move.username}</strong>
+  );
   if (move.kind === "pass") {
     return (
       <>
@@ -127,7 +127,9 @@ function MoveSummary({ move, isMe, third }: { move: RecentMove; isMe: boolean; t
   return (
     <>
       {who} {isMe ? "avez" : "a"} joué{" "}
-      <strong className={`game__status-word${third ? " game__status-word--third" : ""}`}>{move.words.join(" + ")}</strong>{" "}
+      <strong className={`game__status-word${third ? " game__status-word--third" : ""}`}>
+        {move.words.join(" + ")}
+      </strong>{" "}
       pour <strong>{move.score} points</strong>
     </>
   );
@@ -300,10 +302,13 @@ export function Game({ username, gameId, connection, onBack, backLabel = "Retour
     // Keep the animation state around at least as long as the halo/badge
     // animations (HALO_MS) need to finish, even for single-tile moves where
     // the score count-up itself is shorter.
-    const timeout = setTimeout(() => {
-      setScoreAnim(null);
-      setWaveCells(new Set());
-    }, Math.max(waveDuration(scoreAnim.tileCount) + 300, HALO_MS + 100));
+    const timeout = setTimeout(
+      () => {
+        setScoreAnim(null);
+        setWaveCells(new Set());
+      },
+      Math.max(waveDuration(scoreAnim.tileCount) + 300, HALO_MS + 100),
+    );
     return () => clearTimeout(timeout);
   }, [scoreAnim]);
 
@@ -383,10 +388,14 @@ export function Game({ username, gameId, connection, onBack, backLabel = "Retour
                   ·
                 </span>
               )}
-              <MoveSummary move={move} isMe={move.username === username} third={isThirdFor(players, username, move.username)} />
+              <MoveSummary
+                move={move}
+                isMe={move.username === username}
+                third={isThirdFor(players, username, move.username)}
+              />
             </span>
           )),
-    [statusMoves, username, players]
+    [statusMoves, username, players],
   );
 
   useEffect(() => {
@@ -440,10 +449,7 @@ export function Game({ username, gameId, connection, onBack, backLabel = "Retour
       .map((t) => ({ id: t.id, tile: usedIds.has(t.id) ? null : t }));
   }, [me, pending, rackOrder, exchangingTiles]);
 
-  const availableRackCount = useMemo(
-    () => visibleRack.filter((slot) => slot.tile !== null).length,
-    [visibleRack]
-  );
+  const availableRackCount = useMemo(() => visibleRack.filter((slot) => slot.tile !== null).length, [visibleRack]);
 
   function recallTiles() {
     setPending([]);
@@ -518,8 +524,7 @@ export function Game({ username, gameId, connection, onBack, backLabel = "Retour
     if (target === "rack" || target.startsWith("rack-tile:")) {
       // Over the rack but not on a specific slot (e.g. in the gap between
       // two slots): snap to whichever slot is nearest.
-      const slotId =
-        target === "rack" ? nearestRackSlotId(targetEl, clientX) : target.slice("rack-tile:".length);
+      const slotId = target === "rack" ? nearestRackSlotId(targetEl, clientX) : target.slice("rack-tile:".length);
       if (payload.source === "board") {
         returnTileToRack(payload.fromRow, payload.fromCol, targetEl, slotId, clientX);
         return;
@@ -538,7 +543,7 @@ export function Game({ username, gameId, connection, onBack, backLabel = "Retour
     fromCol: number,
     targetEl: HTMLElement,
     slotId: string | undefined,
-    clientX: number
+    clientX: number,
   ) {
     const moved = pending.find((t) => t.row === fromRow && t.col === fromCol);
     if (!moved) return;
@@ -548,7 +553,7 @@ export function Game({ username, gameId, connection, onBack, backLabel = "Retour
 
     const slotIsEmpty = pending.some((t) => t.rackTileId === slotId);
     const slotEl = (targetEl.closest<HTMLElement>(".rack") ?? targetEl).querySelector<HTMLElement>(
-      `[data-drop-target="rack-tile:${CSS.escape(slotId)}"]`
+      `[data-drop-target="rack-tile:${CSS.escape(slotId)}"]`,
     );
     const rect = slotEl?.getBoundingClientRect();
     const after = !!rect && clientX > rect.left + rect.width / 2;
@@ -733,7 +738,16 @@ export function Game({ username, gameId, connection, onBack, backLabel = "Retour
       {banner}
       <header className="game__header">
         <button type="button" className="icon-btn" onClick={onBack} aria-label={backLabel} title={backLabel}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
             <line x1="19" y1="12" x2="5" y2="12"></line>
             <polyline points="12 19 5 12 12 5"></polyline>
           </svg>
@@ -746,19 +760,19 @@ export function Game({ username, gameId, connection, onBack, backLabel = "Retour
           ) : (
             <Ticker contentKey={`${state.status}|${state.currentPlayerId}|${statusMoves.map(moveKey).join("|")}`}>
               {state.status === "finished"
-            ? "Partie terminée"
-            : statusMovesText ??
-              (isMyTurn ? (
-                <>
-                  À <strong>toi</strong> de jouer
-                </>
-              ) : opponents.length > 1 ? (
-                <>
-                  En attente de <strong>{state.currentPlayerId}</strong>
-                </>
-              ) : (
-                "En attente de l'adversaire"
-              ))}
+                ? "Partie terminée"
+                : (statusMovesText ??
+                  (isMyTurn ? (
+                    <>
+                      À <strong>toi</strong> de jouer
+                    </>
+                  ) : opponents.length > 1 ? (
+                    <>
+                      En attente de <strong>{state.currentPlayerId}</strong>
+                    </>
+                  ) : (
+                    "En attente de l'adversaire"
+                  )))}
             </Ticker>
           )}
         </div>
@@ -779,7 +793,7 @@ export function Game({ username, gameId, connection, onBack, backLabel = "Retour
               third={isThirdFor(state.players, username, player.username)}
               anim={scoreAnim?.username === player.username ? scoreAnim : null}
             />
-          ) : null
+          ) : null,
         )}
       </div>
 
@@ -796,10 +810,7 @@ export function Game({ username, gameId, connection, onBack, backLabel = "Retour
       </div>
 
       <div className="game__bag" aria-label={`Tuiles restantes dans le sac : ${state.bagCount}`}>
-        <span
-          className={`game__bag-count${bagBlink ? " game__bag-count--blink" : ""}`}
-          aria-hidden="true"
-        >
+        <span className={`game__bag-count${bagBlink ? " game__bag-count--blink" : ""}`} aria-hidden="true">
           {state.bagCount}
         </span>
         <svg
@@ -871,7 +882,16 @@ export function Game({ username, gameId, connection, onBack, backLabel = "Retour
           aria-label="Mélanger mes lettres"
           title="Mélanger mes lettres"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
             <polyline points="16 3 21 3 21 8"></polyline>
             <line x1="4" y1="20" x2="21" y2="3"></line>
             <polyline points="21 16 21 21 16 21"></polyline>
@@ -902,7 +922,16 @@ export function Game({ username, gameId, connection, onBack, backLabel = "Retour
           aria-label="Reprendre mes tuiles"
           title="Reprendre mes tuiles"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
             <line x1="12" y1="5" x2="12" y2="19"></line>
             <polyline points="19 12 12 19 5 12"></polyline>
           </svg>

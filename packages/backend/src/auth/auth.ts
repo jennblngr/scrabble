@@ -83,7 +83,7 @@ export async function registerAuth(app: FastifyInstance) {
         if (err instanceof InvitationError) return reply.code(400).send({ error: err.message });
         throw err;
       }
-    }
+    },
   );
 
   app.post("/api/auth/logout", async (req, reply) => {
@@ -100,7 +100,10 @@ export async function registerAuth(app: FastifyInstance) {
   });
 }
 
-export function getUsernameFromRequest(req: { cookies: Record<string, string | undefined>; unsignCookie: (v: string) => { valid: boolean; value: string | null } }): string | null {
+export function getUsernameFromRequest(req: {
+  cookies: Record<string, string | undefined>;
+  unsignCookie: (v: string) => { valid: boolean; value: string | null };
+}): string | null {
   const raw = req.cookies[SESSION_COOKIE];
   if (!raw) return null;
   const unsigned = req.unsignCookie(raw);
