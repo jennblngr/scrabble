@@ -28,6 +28,13 @@ function setSessionCookie(reply: FastifyReply, username: string) {
   });
 }
 
+/** The account behind a username typed on the login page: spaces around it and letter case are forgiven. */
+function findPlayerByTypedName(typed: unknown) {
+  if (typeof typed !== "string") return undefined;
+  const wanted = typed.trim().toLocaleLowerCase("fr");
+  return allPlayers().find((p) => p.username.toLocaleLowerCase("fr") === wanted);
+}
+
 export async function registerAuth(app: FastifyInstance) {
   await app.register(cookie, {
     secret: config.sessionSecret,
@@ -35,7 +42,7 @@ export async function registerAuth(app: FastifyInstance) {
 
   app.post<{ Body: { username: string; password: string } }>("/api/auth/login", async (req, reply) => {
     const { username, password } = req.body ?? {};
-    const player = findPlayer(username);
+    const player = findPlayerByTypedName(username);
     const valid = player ? await bcrypt.compare(password ?? "", player.passwordHash) : false;
 
     if (!player || !valid) {
@@ -46,7 +53,10 @@ export async function registerAuth(app: FastifyInstance) {
     return { username: player.username };
   });
 
-  app.get("/api/auth/players", async () => {
+  // For logged-in players only (new game, invitations): the login page asks
+  // for the username instead of listing the accounts to any visitor.
+  app.get("/api/auth/players", async (req, reply) => {
+    if (!getUsernameFromRequest(req)) return reply.code(401).send({ error: "Non authentifié" });
     return { usernames: allPlayers().map((p) => p.username) };
   });
 

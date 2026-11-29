@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { login, players as fetchPlayers } from "../api/auth";
+import { useState } from "react";
+import { login } from "../api/auth";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { PasswordField } from "../components/PasswordField";
 
@@ -8,20 +8,10 @@ interface LoginProps {
 }
 
 export function Login({ onLoggedIn }: LoginProps) {
-  const [players, setPlayers] = useState<string[]>([]);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    fetchPlayers()
-      .then(({ usernames }) => {
-        setPlayers(usernames);
-        setUsername((current) => current || usernames[0] || "");
-      })
-      .catch((err) => setError((err as Error).message));
-  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -44,15 +34,19 @@ export function Login({ onLoggedIn }: LoginProps) {
         <ThemeToggle />
       </div>
       <form onSubmit={handleSubmit}>
-        <fieldset className="login__players">
-          <legend>Pseudo</legend>
-          {players.map((p) => (
-            <label key={p} className="login__player-option">
-              <input type="radio" name="username" value={p} checked={username === p} onChange={() => setUsername(p)} />
-              {p}
-            </label>
-          ))}
-        </fieldset>
+        <label>
+          Pseudo
+          <input
+            type="text"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            autoComplete="username"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            required
+          />
+        </label>
         <PasswordField label="Mot de passe" value={password} onChange={setPassword} autoComplete="current-password" />
         {error && <p className="login__error">{error}</p>}
         <button type="submit" disabled={loading}>
