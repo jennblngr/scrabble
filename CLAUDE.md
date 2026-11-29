@@ -4,7 +4,7 @@ Ce fichier donne à un agent ce qu'il doit savoir avant de modifier le dépôt. 
 
 ## Le projet
 
-Scrabble francophone en temps réel pour 2 ou 3 joueurs, à usage privé (comptes connus, nouveaux joueurs sur invitation). L'application est **en production** : chaque PR fusionnée sur `main` est déployée aussitôt.
+Scrabble francophone en temps réel pour 2 à 4 joueurs, à usage privé (comptes connus, nouveaux joueurs sur invitation). L'application est **en production** : chaque PR fusionnée sur `main` est déployée aussitôt.
 
 Monorepo npm workspaces, Node 22 :
 
