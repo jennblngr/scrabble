@@ -36,10 +36,50 @@ jobs:
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
 
       # The key is restricted on the VPS to the deploy script: no command to pass.
+      # See deploy/vps/ for a reference copy of what runs there.
       - name: Run deploy script on the VPS
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USER: ${{ secrets.VPS_USER }}
           VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
         run: |
-          ssh -i ~/.ssh/id_deploy -p "$VPS_PORT" -o StrictHostKeyChecking=yes "$VPS_USER@$VPS_HOST"
+          set -o pipefail
+          ssh -i ~/.ssh/id_deploy -p "$VPS_PORT" -o StrictHostKeyChecking=yes "$VPS_USER@$VPS_HOST" \
+            | tee "$RUNNER_TEMP/deploy.log"
+
+      # The VPS deploys main as it is when the script runs (git pull), which is
+      # ahead of this run's commit when another merge landed in between.
+      - name: Report the deployed commit
+        run: |
+          deployed=$(sed -n 's/^Deployed: \([0-9a-f]*\) .*/\1/p' "$RUNNER_TEMP/deploy.log" | tail -n 1)
+          if [ -z "$deployed" ]; then
+            echo "::warning title=Deployed commit unknown::The deploy script did not print its \"Deployed:\" line."
+          elif [ "${GITHUB_SHA#"$deployed"}" = "$GITHUB_SHA" ]; then
+            echo "::notice title=Newer commit deployed::The VPS deployed $deployed, main moved on after ${GITHUB_SHA:0:7} was pushed."
+          else
+            echo "The VPS deployed ${GITHUB_SHA:0:7}, the commit of this run."
+          fi
+
+      # docker compose returns before the backend is up: poll the public API
+      # through nginx for up to 2 minutes, then check that the frontend loads.
+      - name: Check the live site
+        env:
+          SITE_URL: https://scrabble.jennblngr.com
+        run: |
+          for attempt in $(seq 1 24); do
+            if response=$(curl -fsS --max-time 5 "$SITE_URL/api/health" 2>/dev/null) \
+              && grep -q '"ok":true' <<< "$response"; then
+              echo "Attempt $attempt: /api/health answered $response"
+              break
+            fi
+            if [ "$attempt" -eq 24 ]; then
+              echo "::error title=API down after deploy::$SITE_URL/api/health did not answer {\"ok\":true} within 2 minutes."
+              exit 1
+            fi
+            sleep 5
+          done
+          if ! curl -fsS --max-time 10 "$SITE_URL/" | grep -q '<div id="root"'; then
+            echo "::error title=Frontend down after deploy::$SITE_URL/ did not return the app's page."
+            exit 1
+          fi
+          echo "The frontend is served at $SITE_URL/."
