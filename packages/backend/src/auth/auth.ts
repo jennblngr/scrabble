@@ -1,4 +1,4 @@
-import type { FastifyInstance, FastifyReply } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest, RouteShorthandOptions } from "fastify";
 import bcrypt from "bcrypt";
 import cookie from "@fastify/cookie";
 import { config } from "../config.js";
@@ -12,8 +12,55 @@ import {
   MIN_PASSWORD_LENGTH,
   type InvitationKind,
 } from "../accounts.js";
+import {
+  invitationCreationLimiter,
+  invitationUseLimiter,
+  loginFailuresByIp,
+  loginFailuresByUsername,
+  TOO_MANY_REQUESTS,
+} from "../rateLimit.js";
 
 const SESSION_COOKIE = "scrabble_session";
+
+function tooManyRequests(reply: FastifyReply) {
+  return reply.code(429).send({ error: TOO_MANY_REQUESTS });
+}
+
+/** The key failed logins are counted under for the username a request targets. */
+function loginTarget(req: FastifyRequest): string {
+  const username = (req.body as { username?: unknown } | undefined)?.username;
+  return typeof username === "string" ? username.trim().toLocaleLowerCase("fr") : "";
+}
+
+// Guessing a password: refused before the hash is even compared once an
+// address, or the targeted account, has failed too often. Only failures count,
+// so a player who knows their password is never slowed down by their own logins.
+const loginLimit: RouteShorthandOptions = {
+  preHandler: async (req, reply) => {
+    if (loginFailuresByIp.isBlocked(req.ip) || loginFailuresByUsername.isBlocked(loginTarget(req))) {
+      return tooManyRequests(reply);
+    }
+  },
+  onResponse: async (req, reply) => {
+    if (reply.statusCode !== 401) return;
+    loginFailuresByIp.hit(req.ip);
+    loginFailuresByUsername.hit(loginTarget(req));
+  },
+};
+
+// Opening and accepting a link need no session, and accepting hashes a password.
+const invitationUseLimit: RouteShorthandOptions = {
+  preHandler: async (req, reply) => {
+    if (!invitationUseLimiter.hit(req.ip)) return tooManyRequests(reply);
+  },
+};
+
+const invitationCreationLimit: RouteShorthandOptions = {
+  preHandler: async (req, reply) => {
+    const username = getUsernameFromRequest(req);
+    if (username && !invitationCreationLimiter.hit(username)) return tooManyRequests(reply);
+  },
+};
 
 function setSessionCookie(reply: FastifyReply, username: string) {
   reply.setCookie(SESSION_COOKIE, username, {
@@ -33,7 +80,7 @@ export async function registerAuth(app: FastifyInstance) {
     secret: config.sessionSecret,
   });
 
-  app.post<{ Body: { username: string; password: string } }>("/api/auth/login", async (req, reply) => {
+  app.post<{ Body: { username: string; password: string } }>("/api/auth/login", loginLimit, async (req, reply) => {
     const { username, password } = req.body ?? {};
     const player = findPlayer(username);
     const valid = player ? await bcrypt.compare(password ?? "", player.passwordHash) : false;
@@ -52,21 +99,25 @@ export async function registerAuth(app: FastifyInstance) {
 
   // Invitation / password reset links. Creating one needs a logged-in player;
   // using one doesn't (the token itself is the credential).
-  app.post<{ Body: { kind?: InvitationKind; username?: string } }>("/api/invitations", async (req, reply) => {
-    const createdBy = getUsernameFromRequest(req);
-    if (!createdBy) return reply.code(401).send({ error: "Non authentifié" });
-    const kind = req.body?.kind;
-    if (kind !== "invite" && kind !== "reset") return reply.code(400).send({ error: "Type de lien invalide" });
-    try {
-      const token = await createInvitation(kind, req.body?.username ?? "", createdBy);
-      return { token };
-    } catch (err) {
-      if (err instanceof InvitationError) return reply.code(400).send({ error: err.message });
-      throw err;
-    }
-  });
+  app.post<{ Body: { kind?: InvitationKind; username?: string } }>(
+    "/api/invitations",
+    invitationCreationLimit,
+    async (req, reply) => {
+      const createdBy = getUsernameFromRequest(req);
+      if (!createdBy) return reply.code(401).send({ error: "Non authentifié" });
+      const kind = req.body?.kind;
+      if (kind !== "invite" && kind !== "reset") return reply.code(400).send({ error: "Type de lien invalide" });
+      try {
+        const token = await createInvitation(kind, req.body?.username ?? "", createdBy);
+        return { token };
+      } catch (err) {
+        if (err instanceof InvitationError) return reply.code(400).send({ error: err.message });
+        throw err;
+      }
+    },
+  );
 
-  app.get<{ Params: { token: string } }>("/api/invitations/:token", async (req, reply) => {
+  app.get<{ Params: { token: string } }>("/api/invitations/:token", invitationUseLimit, async (req, reply) => {
     const invitation = await findInvitation(req.params.token);
     if (!invitation) return reply.code(404).send({ error: "Ce lien n'est plus valide." });
     return { ...invitation, minPasswordLength: MIN_PASSWORD_LENGTH };
@@ -74,6 +125,7 @@ export async function registerAuth(app: FastifyInstance) {
 
   app.post<{ Params: { token: string }; Body: { password?: string } }>(
     "/api/invitations/:token",
+    invitationUseLimit,
     async (req, reply) => {
       try {
         const username = await acceptInvitation(req.params.token, req.body?.password ?? "");

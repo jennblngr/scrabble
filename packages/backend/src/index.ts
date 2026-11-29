@@ -5,10 +5,24 @@ import { applySchema } from "./db/schema.js";
 import { registerAuth, getUsernameFromRequest } from "./auth/auth.js";
 import { createNewGame, listGames, loadGame, markReminded, deleteGame, getMoveStats } from "./game/store.js";
 import { MAX_PLAYERS } from "./game/gameEngine.js";
-import { saveSubscription, notifyUser } from "./push.js";
+import { saveSubscription, notifyUser, type PushSubscriptionRow } from "./push.js";
 import { setupSocket } from "./socket/index.js";
+import { gameCreationLimiter, pushSubscriptionLimiter, requestLimiter, TOO_MANY_REQUESTS } from "./rateLimit.js";
 
-const app = Fastify({ logger: true });
+const app = Fastify({
+  logger: true,
+  // No request of this API comes close to it (the default is 1 MiB).
+  bodyLimit: 16 * 1024,
+  // In production nginx is the only client: the address to count requests
+  // against is the one it appends to X-Forwarded-For, not its own. Only that
+  // last hop is trusted, so a client cannot pick its address with the header.
+  trustProxy: (_address, hop) => hop === 0,
+});
+
+app.addHook("onRequest", async (req, reply) => {
+  if (req.url === "/api/health") return;
+  if (!requestLimiter.hit(req.ip)) return reply.code(429).send({ error: TOO_MANY_REQUESTS });
+});
 
 // Before anything reads the database (loadAccounts below).
 await applySchema();
@@ -33,6 +47,8 @@ app.get("/api/stats", async (req, reply) => {
 app.post<{ Body: { opponents?: string[] } | undefined }>("/api/games", async (req, reply) => {
   const username = getUsernameFromRequest(req);
   if (!username) return reply.code(401).send({ error: "Non authentifié" });
+
+  if (!gameCreationLimiter.hit(username)) return reply.code(429).send({ error: TOO_MANY_REQUESTS });
 
   // Without an explicit choice (clients from before 3-player games), keep the
   // original pairing: player1 against player2.
@@ -107,10 +123,25 @@ app.post<{ Body: { subscription: { endpoint: string; keys: { p256dh: string; aut
   async (req, reply) => {
     const username = getUsernameFromRequest(req);
     if (!username) return reply.code(401).send({ error: "Non authentifié" });
-    await saveSubscription(username, req.body.subscription);
+    const subscription = req.body?.subscription;
+    if (!isPushSubscription(subscription)) return reply.code(400).send({ error: "Abonnement invalide" });
+    if (!pushSubscriptionLimiter.hit(username)) return reply.code(429).send({ error: TOO_MANY_REQUESTS });
+    await saveSubscription(username, subscription);
     return { ok: true };
   },
 );
+
+/** What a browser's PushManager hands out: an https endpoint and two short keys. */
+function isPushSubscription(value: unknown): value is PushSubscriptionRow {
+  const { endpoint, keys } = (value ?? {}) as Partial<PushSubscriptionRow>;
+  const isShortString = (v: unknown, max: number) => typeof v === "string" && v.length > 0 && v.length <= max;
+  return (
+    isShortString(endpoint, 2000) &&
+    endpoint!.startsWith("https://") &&
+    isShortString(keys?.p256dh, 200) &&
+    isShortString(keys?.auth, 200)
+  );
+}
 
 await app.ready();
 setupSocket(app, app.server);

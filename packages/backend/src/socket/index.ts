@@ -14,6 +14,9 @@ import {
 } from "../game/gameEngine.js";
 import { MoveError } from "../game/rules.js";
 import { notifyUser } from "../push.js";
+import { chatLimiter, socketEventLimiter, TOO_MANY_REQUESTS } from "../rateLimit.js";
+
+const MAX_CHAT_MESSAGE_LENGTH = 500;
 
 declare module "socket.io" {
   interface Socket {
@@ -24,6 +27,8 @@ declare module "socket.io" {
 export function setupSocket(app: FastifyInstance, httpServer: HttpServer) {
   const io = new Server<ClientToServerEvents, ServerToClientEvents>(httpServer, {
     path: "/socket.io",
+    // The largest legitimate event places 7 tiles (the default is 1 MB).
+    maxHttpBufferSize: 16 * 1024,
   });
 
   io.use((socket, next) => {
@@ -34,6 +39,25 @@ export function setupSocket(app: FastifyInstance, httpServer: HttpServer) {
   });
 
   io.on("connection", (socket) => {
+    // Every incoming event goes through here first: a flood is dropped, and
+    // so is a payload the handlers below could not even destructure.
+    socket.use(([event, payload], next) => {
+      if (!socketEventLimiter.hit(socket.username)) return next(new Error(TOO_MANY_REQUESTS));
+      const expectsId = event === "game:join" || event === "game:leave";
+      if (expectsId ? typeof payload !== "string" : typeof payload !== "object" || payload === null) {
+        return next(new Error("Requête invalide."));
+      }
+      if (event === "game:chat") {
+        const { message } = payload as { message?: unknown };
+        if (typeof message !== "string" || message.length === 0 || message.length > MAX_CHAT_MESSAGE_LENGTH) {
+          return next(new Error("Message invalide."));
+        }
+        if (!chatLimiter.hit(socket.username)) return next(new Error(TOO_MANY_REQUESTS));
+      }
+      next();
+    });
+    socket.on("error", (err) => socket.emit("game:error", err.message));
+
     // Rooms are per connection: after a reconnect this socket is no longer in
     // the game room until the client re-joins. Joining here too guarantees the
     // player who just acted always receives the resulting state.
