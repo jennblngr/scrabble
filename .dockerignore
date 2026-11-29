@@ -1,0 +1,23 @@
+# Only what packages/backend/Dockerfile copies is needed: keep the build
+# context small, and never send local secrets or build output to the daemon.
+
+# Version control and CI
+.git
+.github
+
+# Secrets and local data
+.env
+.env.*
+pgdata
+
+# Dependencies and build output, rebuilt inside the image
+**/node_modules
+**/dist
+**/dev-dist
+**/build
+*.log
+
+# The backend image only needs the frontend's manifest, so that npm ci sees
+# the same workspaces as package-lock.json.
+packages/frontend/*
+!packages/frontend/package.json
