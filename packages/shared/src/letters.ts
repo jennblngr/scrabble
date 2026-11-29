@@ -1,4 +1,4 @@
-export const BLANK: "" = "";
+export const BLANK = "" as const;
 
 /** Standard French Scrabble distribution & letter values — 102 tiles total. */
 export const LETTER_DATA: { letter: string; count: number; value: number }[] = [
