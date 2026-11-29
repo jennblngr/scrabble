@@ -4,12 +4,12 @@ import { listGames, createGame, remindOpponent, deleteGame } from "../api/games"
 import { logout, players as fetchPlayers } from "../api/auth";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { Toast, type ToastState } from "../components/Toast";
-import { isThirdFor, playersFrom } from "../players";
+import { accentFor, accentOnlyClass, playersFrom } from "../players";
 import { gameOutcome } from "../stats";
 import { createInvitation, invitationUrl, type InvitationKind } from "../api/invitations";
 
 const REMINDER_DELAY_MS = 24 * 60 * 60 * 1000;
-const PLAYER_COUNTS = [2, 3];
+const PLAYER_COUNTS = [2, 3, 4];
 
 interface GamesListProps {
   username: string;
@@ -591,7 +591,7 @@ function GameRow({
               <span key={p.username}>
                 {i > 0 && " – "}
                 <span
-                  className={isThirdFor(game.players, username, p.username) ? "games-list__score-third" : undefined}
+                  className={accentOnlyClass("games-list__score", accentFor(game.players, username, p.username))}
                   title={p.username === username ? "Vous" : p.username}
                 >
                   {p.score}
@@ -603,10 +603,8 @@ function GameRow({
             contre{" "}
             {opponents.map((p, i) => (
               <span key={p.username}>
-                {i > 0 && " et "}
-                <span
-                  className={isThirdFor(game.players, username, p.username) ? "games-list__score-third" : undefined}
-                >
+                {i > 0 && (i === opponents.length - 1 ? " et " : ", ")}
+                <span className={accentOnlyClass("games-list__score", accentFor(game.players, username, p.username))}>
                   {p.username}
                 </span>
               </span>

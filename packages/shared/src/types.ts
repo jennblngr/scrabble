@@ -63,7 +63,7 @@ export interface GameState {
   status: GameStatus;
   board: Board;
   bagCount: number;
-  /** 2 or 3 players, in turn order. */
+  /** 2 to 4 players, in turn order. */
   players: Player[];
   currentPlayerId: string;
   consecutivePasses: number;
@@ -87,7 +87,7 @@ export interface PlayerSummary {
 export interface GameSummary {
   id: string;
   status: GameStatus;
-  /** 2 or 3 players, in turn order. */
+  /** 2 to 4 players, in turn order. */
   players: PlayerSummary[];
   currentPlayerId: string;
   createdAt: string;

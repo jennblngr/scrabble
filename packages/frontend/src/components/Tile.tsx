@@ -1,5 +1,6 @@
 import type { PointerEvent } from "react";
 import { LETTER_VALUES } from "@scrabble/shared";
+import { accentClass, type PlayerAccent } from "../players";
 
 interface TileProps {
   letter: string; // "" means an unassigned blank
@@ -8,8 +9,8 @@ interface TileProps {
   faded?: boolean;
   draggable?: boolean;
   // Placed by an opponent since this player's last turn; the dot
-  // takes that opponent's color (blue for the third player in the viewer's order).
-  unseen?: "accent" | "third";
+  // takes that opponent's color (see accentFor in players.ts).
+  unseen?: PlayerAccent;
   // Just sent off in a tile exchange: shrinks and fades out in place.
   exchanging?: boolean;
   // Just swapped into a slot an exchanged tile vacated: grows and fades in.
@@ -55,12 +56,7 @@ export function Tile({
     >
       <span className="tile__letter">{letter}</span>
       {!isBlank && <span className="tile__value">{value}</span>}
-      {unseen && (
-        <span
-          className={`tile__unseen-dot${unseen === "third" ? " tile__unseen-dot--third" : ""}`}
-          aria-hidden="true"
-        />
-      )}
+      {unseen && <span className={`tile__unseen-dot${accentClass("tile__unseen-dot", unseen)}`} aria-hidden="true" />}
     </button>
   );
 }

@@ -1,5 +1,6 @@
 import type { CSSProperties, PointerEvent } from "react";
 import type { Board as BoardType, MoveResult, PlacedTile } from "@scrabble/shared";
+import type { PlayerAccent } from "../players";
 import { Tile } from "./Tile";
 
 interface BoardProps {
@@ -23,7 +24,7 @@ interface BoardProps {
   // "row,col" of opponent tiles played while this player was away, shown
   // with a small dot instead of the halo above.
   // "row,col" -> color of the dot, for tiles played while this player was away.
-  unseenOpponentCells?: Map<string, "accent" | "third">;
+  unseenOpponentCells?: Map<string, PlayerAccent>;
 }
 
 const BONUS_LABEL: Record<string, string> = {
