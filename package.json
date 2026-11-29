@@ -12,6 +12,7 @@
     "build:backend": "npm run build:shared && npm run build --workspace packages/backend",
     "build:frontend": "npm run build:shared && npm run build --workspace packages/frontend",
     "build": "npm run build:backend && npm run build:frontend",
+    "test": "npm test --workspaces --if-present",
     "db:migrate": "npm run db:migrate --workspace packages/backend"
   }
 }
