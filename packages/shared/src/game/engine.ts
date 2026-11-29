@@ -8,6 +8,9 @@ import { scoreMove } from "./scoring.js";
 // 2 passes/exchanges per player in a row with no tile placed ends the game.
 const NON_PLAYS_PER_PLAYER = 2;
 
+// What a tile laid on the board may show; a blank must be given one of these.
+const PLAYABLE_LETTER = /^[A-Z]$/;
+
 export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 3;
 
@@ -124,9 +127,19 @@ export function applyPlace(
   const player = currentPlayer(game, username);
 
   const rackById = new Map(player.rack.map((t) => [t.id, t]));
+  const usedRackTileIds = new Set<string>();
   for (const t of placed) {
     const rackTile = rackById.get(t.rackTileId);
     if (!rackTile) throw new MoveError("Cette tuile n'est pas dans ton chevalet.");
+    if (usedRackTileIds.has(t.rackTileId)) {
+      throw new MoveError("Une même tuile ne peut pas être posée sur deux cases.");
+    }
+    usedRackTileIds.add(t.rackTileId);
+    // Every tile on the board must carry exactly one letter: a blank left
+    // unassigned would occupy a square without counting in the word.
+    if (!PLAYABLE_LETTER.test(t.letter)) {
+      throw new MoveError("Chaque tuile doit représenter une lettre de A à Z.");
+    }
     if (!t.isBlank && rackTile.letter !== t.letter) {
       throw new MoveError("La lettre ne correspond pas à la tuile du chevalet.");
     }
@@ -146,8 +159,7 @@ export function applyPlace(
     };
   }
 
-  const usedIds = new Set(placed.map((t) => t.rackTileId));
-  player.rack = player.rack.filter((t) => !usedIds.has(t.id));
+  player.rack = player.rack.filter((t) => !usedRackTileIds.has(t.id));
   player.score += result.totalScore;
 
   const { rack, bag } = fillRack(game.bag, player.rack);
