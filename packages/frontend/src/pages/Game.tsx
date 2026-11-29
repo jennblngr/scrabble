@@ -5,7 +5,7 @@ import { ZoomableBoard } from "../components/ZoomableBoard";
 import { Rack } from "../components/Rack";
 import { Tile } from "../components/Tile";
 import { ThemeToggle } from "../components/ThemeToggle";
-import { isThirdFor, playersFrom } from "../players";
+import { accentClass, accentFor, accentOnlyClass, playersFrom, type PlayerAccent } from "../players";
 import { Ticker } from "../components/Ticker";
 
 interface GameProps {
@@ -110,10 +110,8 @@ function moveKey(move: RecentMove): string {
   return `${move.username}:${move.kind}:${move.words.join("+")}:${move.score}:${move.tileCount}`;
 }
 
-function MoveSummary({ move, isMe, third }: { move: RecentMove; isMe: boolean; third: boolean }) {
-  const who = (
-    <strong className={third ? "game__status-name--third" : undefined}>{isMe ? "Vous" : move.username}</strong>
-  );
+function MoveSummary({ move, isMe, accent }: { move: RecentMove; isMe: boolean; accent: PlayerAccent }) {
+  const who = <strong className={accentOnlyClass("game__status-name", accent)}>{isMe ? "Vous" : move.username}</strong>;
   if (move.kind === "pass") {
     return (
       <>
@@ -131,7 +129,7 @@ function MoveSummary({ move, isMe, third }: { move: RecentMove; isMe: boolean; t
   return (
     <>
       {who} {isMe ? "avez" : "a"} joué{" "}
-      <strong className={`game__status-word${third ? " game__status-word--third" : ""}`}>
+      <strong className={`game__status-word${accentClass("game__status-word", accent)}`}>
         {move.words.join(" + ")}
       </strong>{" "}
       pour <strong>{move.score} points</strong>
@@ -144,20 +142,20 @@ function ScoreColumn({
   label,
   align,
   active,
-  third,
+  accent,
   anim,
 }: {
   player: Player;
   label: string;
   align: "left" | "center" | "right";
   active: boolean;
-  third: boolean;
+  accent: PlayerAccent;
   anim: ScoreAnim | null;
 }) {
   const displayScore = useDisplayedScore(player.score, anim);
   return (
     <div
-      className={`scores__col${align === "left" ? "" : ` scores__col--${align}`}${third ? " scores__col--third" : ""}${
+      className={`scores__col${align === "left" ? "" : ` scores__col--${align}`}${accentClass("scores__col", accent)}${
         active ? " scores__col--active" : ""
       }${anim ? " scores__col--halo" : ""}`}
     >
@@ -357,22 +355,22 @@ export function Game({ username, gameId, connection, onBack, backLabel = "Retour
   // validate my turn (place, pass or exchange), which makes my move the
   // latest one. Derived from the state, so it also survives a reload.
   const unseenOpponentCells = useMemo(() => {
-    const unseen = new Map<string, "accent" | "third">();
+    const unseen = new Map<string, PlayerAccent>();
     if (!state) return unseen;
     for (const move of movesSinceMine(state.recentMoves, username)) {
       if (move.kind !== "place") continue;
-      const color = isThirdFor(state.players, username, move.username) ? "third" : "accent";
+      const color = accentFor(state.players, username, move.username);
       for (const c of move.cells) unseen.set(`${c.row},${c.col}`, color);
     }
     return unseen;
   }, [state, username]);
 
-  // Blue instead of red on the board while it halos a move just played by
-  // the third player in my view (see players.ts).
-  const boardShowsThirdSeatMove = !!scoreAnim && isThirdFor(players, username, scoreAnim.username);
+  // The board takes the color of the player whose move it is haloing (see
+  // players.ts), instead of the default red.
+  const boardAccent: PlayerAccent = scoreAnim ? accentFor(players, username, scoreAnim.username) : "accent";
 
-  // Header summary: everything the others did since my last turn (so with 3
-  // players, both opponents' moves), or else my own last move.
+  // Header summary: everything the others did since my last turn (so with
+  // several opponents, a move from each), or else my own last move.
   const statusMoves = useMemo(() => {
     if (!state) return [];
     const since = movesSinceMine(state.recentMoves, username);
@@ -395,7 +393,7 @@ export function Game({ username, gameId, connection, onBack, backLabel = "Retour
               <MoveSummary
                 move={move}
                 isMe={move.username === username}
-                third={isThirdFor(players, username, move.username)}
+                accent={accentFor(players, username, move.username)}
               />
             </span>
           )),
@@ -794,14 +792,14 @@ export function Game({ username, gameId, connection, onBack, backLabel = "Retour
               label={player === me ? "Vous" : player.username}
               align={i === 0 ? "left" : i === all.length - 1 ? "right" : "center"}
               active={state.currentPlayerId === player.username}
-              third={isThirdFor(state.players, username, player.username)}
+              accent={accentFor(state.players, username, player.username)}
               anim={scoreAnim?.username === player.username ? scoreAnim : null}
             />
           ) : null,
         )}
       </div>
 
-      <div className={`game__board-area${boardShowsThirdSeatMove ? " game__board-area--third" : ""}`}>
+      <div className={`game__board-area${accentClass("game__board-area", boardAccent)}`}>
         <ZoomableBoard
           board={state.board}
           pending={pending}

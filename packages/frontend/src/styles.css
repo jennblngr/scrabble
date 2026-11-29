@@ -8,10 +8,14 @@
   --color-accent: #c0392b;
   --color-accent-contrast: #ffffff;
   --color-accent-soft-bg: rgba(192, 57, 43, 0.12);
-  /* Third seat of a 3-player game: the accent's blue twin (same saturation
-     and lightness as the red, hue moved to blue). */
+  /* Third seat of a game: the accent's blue twin (same saturation and
+     lightness as the red, hue moved to blue). */
   --color-accent-third: #2b70bf;
   --color-accent-third-soft-bg: rgba(43, 112, 191, 0.12);
+  /* Fourth seat: green, darker than the two others so that white text stays
+     readable on it. */
+  --color-accent-fourth: #1e8a4c;
+  --color-accent-fourth-soft-bg: rgba(30, 138, 76, 0.12);
   --color-border: rgba(43, 38, 32, 0.15);
   --color-disabled-bg: rgba(43, 38, 32, 0.16);
   --color-disabled-text: rgba(43, 38, 32, 0.35);
@@ -55,6 +59,8 @@
     --color-accent-soft-bg: rgba(192, 57, 43, 0.2);
     --color-accent-third: #2b70bf;
     --color-accent-third-soft-bg: rgba(43, 112, 191, 0.2);
+    --color-accent-fourth: #1e8a4c;
+    --color-accent-fourth-soft-bg: rgba(30, 138, 76, 0.2);
     --color-border: rgba(243, 236, 221, 0.14);
     --color-disabled-bg: rgba(243, 236, 221, 0.14);
     --color-disabled-text: rgba(243, 236, 221, 0.35);
@@ -97,6 +103,8 @@
   --color-accent-soft-bg: rgba(192, 57, 43, 0.2);
   --color-accent-third: #2b70bf;
   --color-accent-third-soft-bg: rgba(43, 112, 191, 0.2);
+  --color-accent-fourth: #1e8a4c;
+  --color-accent-fourth-soft-bg: rgba(30, 138, 76, 0.2);
   --color-border: rgba(243, 236, 221, 0.14);
   --color-disabled-bg: rgba(243, 236, 221, 0.14);
   --color-disabled-text: rgba(243, 236, 221, 0.35);
@@ -380,8 +388,9 @@ body {
 }
 
 .scores__col {
-  /* Per-player accent: red, or blue for the third player as the viewer sees
-     them (--third below, see players.ts). */
+  /* Per-player accent: red, or blue and green for the third and fourth
+     players as the viewer sees them (--third and --fourth below, see
+     players.ts). */
   --player-accent: var(--color-accent);
   flex: 1;
   min-width: 0;
@@ -407,6 +416,10 @@ body {
 
 .scores__col--third {
   --player-accent: var(--color-accent-third);
+}
+
+.scores__col--fourth {
+  --player-accent: var(--color-accent-fourth);
 }
 
 .scores__name {
@@ -551,11 +564,21 @@ body {
   color: var(--color-accent-third);
 }
 
-/* While the board halos a move just played by the viewer's third player, its accent
-   turns blue. */
+.game__status-word--fourth,
+.game__status-name--fourth {
+  color: var(--color-accent-fourth);
+}
+
+/* While the board halos a move just played by the viewer's third or fourth
+   player, its accent takes that player's color. */
 .game__board-area--third {
   --color-accent: var(--color-accent-third);
   --color-accent-soft-bg: var(--color-accent-third-soft-bg);
+}
+
+.game__board-area--fourth {
+  --color-accent: var(--color-accent-fourth);
+  --color-accent-soft-bg: var(--color-accent-fourth-soft-bg);
 }
 
 .game__status--error {
@@ -955,6 +978,10 @@ body {
 
 .tile__unseen-dot--third {
   background: var(--color-accent-third);
+}
+
+.tile__unseen-dot--fourth {
+  background: var(--color-accent-fourth);
 }
 
 /* Validated state: the dashed layers cross-fade into the filled ones, so the
@@ -1571,8 +1598,12 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.games-list__score-third {
+.games-list__score--third {
   color: var(--color-accent-third);
+}
+
+.games-list__score--fourth {
+  color: var(--color-accent-fourth);
 }
 
 .games-list__status {
