@@ -25,7 +25,7 @@ jobs:
       - run: npm test
 
   docker:
-    name: Docker build
+    name: Docker image
     runs-on: ubuntu-latest
     # Same Postgres major version as docker-compose.prod.yml.
     services:
