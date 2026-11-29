@@ -531,14 +531,20 @@ body {
 }
 
 .ticker--scrolling .ticker__content {
-  padding: 0 12px 0 8px;
+  padding-left: 8px;
+}
+
+/* One copy of the text; there are two while it scrolls. */
+.ticker__item {
+  display: inline-block;
 }
 
 .ticker--wrap {
   white-space: normal;
 }
 
-.ticker--wrap .ticker__content {
+.ticker--wrap .ticker__content,
+.ticker--wrap .ticker__item {
   display: inline;
 }
 
