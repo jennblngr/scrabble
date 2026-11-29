@@ -1,4 +1,56 @@
-# Conventions du dépôt
+# Guide du dépôt
+
+Ce fichier donne à un agent ce qu'il doit savoir avant de modifier le dépôt. Le `README.md` détaille l'installation, le déploiement et les fonctionnalités : le lire pour tout ce qui n'est que résumé ici.
+
+## Le projet
+
+Scrabble francophone en temps réel pour 2 ou 3 joueurs, à usage privé (comptes connus, nouveaux joueurs sur invitation). L'application est **en production** : chaque PR fusionnée sur `main` est déployée aussitôt.
+
+Monorepo npm workspaces, Node 22 :
+
+- `packages/shared` : types et **moteur de jeu** (`src/game` : plateau, tuiles, règles de pose, score, déroulement d'une partie), en TypeScript pur, sans dépendance serveur. Il sert à la fois au backend et à la démo dans le navigateur : toute règle du jeu se code ici, avec ses tests.
+- `packages/backend` : Fastify, Socket.io, PostgreSQL, Web Push. Le schéma (`src/db/schema.sql`) est appliqué à **chaque démarrage** et à chaque déploiement, sans système de migrations : il doit rester idempotent (`CREATE TABLE IF NOT EXISTS`, `ALTER TABLE … ADD COLUMN IF NOT EXISTS`, jamais de suppression ni de renommage implicite).
+- `packages/frontend` : PWA React 19 (Vite, `vite-plugin-pwa`, service worker `src/sw.ts`). Le mode démo (`#/demo`) tourne sans backend : `pages/Demo.tsx` et `demo/` ne doivent importer ni `api/auth`, `api/games`, `api/socket`, ni `push` (voir README, « Mode démo public »).
+
+Autres points à connaître :
+
+- Langues : README et `CLAUDE.md` en français ; code, commentaires, commits, titres et descriptions de PR en anglais.
+- Secrets : jamais dans le dépôt. Seul `.env.example` est versionné, avec des valeurs vides ; les vrais secrets sont dans le `.env` du VPS et dans les secrets GitHub.
+- Dictionnaire : `packages/backend/data/dictionary/fr.txt` est un placeholder. Ne jamais y ajouter de liste sous licence (ODS).
+
+## Commandes
+
+| Commande                                       | Rôle                                                                             |
+| ---------------------------------------------- | -------------------------------------------------------------------------------- |
+| `npm ci`                                       | Installer exactement ce que fixe `package-lock.json` (compile aussi `shared`)    |
+| `npm run build`                                | Typecheck et build de `shared`, `backend` et `frontend`                          |
+| `npm test`                                     | Tests unitaires (Vitest), aujourd'hui ceux du moteur de jeu                      |
+| `npm run lint` / `npm run format`              | ESLint / Prettier (`format:check` vérifie sans modifier)                         |
+| `npm run dev:backend` / `npm run dev:frontend` | Lancer l'application en local (Postgres via `docker compose up -d`, voir README) |
+
+## Vérifier un changement
+
+- Avant d'ouvrir une PR : `npm run format`, `npm run lint`, `npm run build`, `npm test`.
+- Checks d'une PR : `PR title`, `Build and test` (lint, formatage, build, tests) et `Docker image` (construit l'image du backend, la démarre avec Postgres et attend `/api/health`) sont **obligatoires** pour fusionner. `Frontend preview` publie le frontend sur Cloudflare Pages et poste le lien de la démo en commentaire ; il n'est pas obligatoire et ne fait rien sans les secrets Cloudflare (PR de Dependabot).
+- Les tests ne couvrent que le moteur de jeu. Des checks verts ne prouvent donc pas que l'interface ou le backend fonctionnent :
+  - changement d'interface : vérifier dans un navigateur, au minimum la démo (`#/demo`), qui marche sans backend ;
+  - changement du backend : le lancer (image Docker et Postgres, comme le job `Docker image`) et appeler les routes concernées ;
+  - correction d'un bug du moteur : ajouter le test qui le reproduit (`packages/shared/src/game/*.test.ts`).
+- Dire dans la description de la PR ce qui a été vérifié et ce qui ne l'a pas été.
+
+## Déploiement
+
+- `.github/workflows/deploy.yml` : à chaque push sur `main`, relance les checks, se connecte en SSH au VPS (clé limitée à une seule commande), puis vérifie que `https://scrabble.jennblngr.com/api/health` répond et que la page d'accueil se charge.
+- Sur le VPS, les scripts exécutés sont installés dans `/usr/local/bin` et ne sont **pas** lancés depuis le dépôt. `deploy/vps/` n'en garde qu'une copie de référence : modifier un fichier de ce dossier ne change rien sur le serveur. Une PR qui le modifie doit rappeler dans sa description la commande `sudo install …` à lancer sur le VPS après la fusion (voir README, « Chaîne de déploiement »).
+- Un agent n'a pas accès au VPS : demander à la personne de lancer les commandes nécessaires, en lecture seule tant que rien n'est décidé, et ne jamais lui faire coller de secret dans la conversation.
+
+## Dépendances
+
+- Dependabot (`.github/dependabot.yml`) ouvre des PR chaque lundi : une PR groupée pour les mises à jour mineures et correctives (npm, GitHub Actions), une PR par mise à jour majeure. Titres préfixés `chore(deps):`.
+- Ne jamais pousser sur une branche de Dependabot : il cesserait de la gérer. Si elle est en retard sur `main` ou en conflit, la personne commente `@dependabot rebase` sur la PR. Si la mise à jour est mal faite, fermer la PR avec un commentaire et ouvrir sa propre PR depuis `main`.
+- Mise à jour majeure : lire le changelog, mettre à jour ensemble les paquets qui vont de pair (`react` et `react-dom`, un paquet et ses `@types/…`), vérifier avec `npm ls <paquet>` qu'une seule version est installée, puis vérifier le fonctionnement réel comme décrit plus haut. Exemple : une PR qui ne passait que `react-dom` en 19 était verte, alors qu'elle chargeait deux React dans la page.
+- `package-lock.json` ne se modifie jamais à la main. Après un conflit ou une fusion, le régénérer avec `npm install`, puis vérifier qu'un second `npm install --package-lock-only` ne le modifie plus.
+- TypeScript : la racine reste en 5.x (version prise en charge par typescript-eslint), les trois paquets utilisent la 7.
 
 ## Commits et pull requests
 
