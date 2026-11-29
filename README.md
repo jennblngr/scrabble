@@ -73,11 +73,9 @@ Renseigner `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` dans `.env
 
 Ce projet ne fournit pas son propre reverse proxy : sur un VPS mutualisé qui héberge déjà d'autres sites, ports 80/443 sont possédés par le nginx du système, pas par un conteneur dédié. Le backend n'écoute qu'en local (`127.0.0.1:4000`), et nginx fait le lien.
 
-1. Copier le repo sur le VPS, remplir `.env` (avec de vrais secrets — attention, chaque `$` d'un hash bcrypt doit être doublé en `$$`, sinon Docker Compose le corrompt en l'interprétant comme une variable). Pointer le nom de domaine vers l'IP du VPS.
-2. Construire le frontend : `npm run build:frontend` (génère `packages/frontend/dist`, servi statiquement par nginx).
-3. Lancer la stack : `docker compose -f docker-compose.prod.yml up -d --build`
-4. Appliquer le schéma sur la base de prod : `docker compose -f docker-compose.prod.yml exec backend node dist/db/migrate.js`
-5. Installer la config nginx et obtenir le certificat TLS :
+1. Mettre en place les comptes, le clone dans `/var/www/scrabble` et les scripts décrits dans « Chaîne de déploiement » ci-dessous. Remplir `.env` (avec de vrais secrets — attention, chaque `$` d'un hash bcrypt doit être doublé en `$$`, sinon Docker Compose le corrompt en l'interprétant comme une variable). Pointer le nom de domaine vers l'IP du VPS.
+2. Premier déploiement : `sudo -u deploy-scrabble /usr/local/bin/scrabble-deploy`. Il construit le frontend (`packages/frontend/dist`, servi statiquement par nginx), lance Postgres et le backend dans le Docker rootless de `run-scrabble`, et applique le schéma.
+3. Installer la config nginx et obtenir le certificat TLS :
    ```bash
    sudo cp nginx/scrabble.conf /etc/nginx/sites-available/scrabble.jennblngr.com
    sudo ln -s /etc/nginx/sites-available/scrabble.jennblngr.com /etc/nginx/sites-enabled/
@@ -94,31 +92,61 @@ Les vérifications et le déploiement sont dans deux workflows :
   2. **Docker image** : construit l'image du backend avec le même Dockerfile que la production, la démarre avec un Postgres 16 et attend la réponse de `/api/health`.
 - `.github/workflows/deploy.yml` (**Deploy**) tourne sur chaque push sur `main` :
   1. **Checks** : relance les deux vérifications ci-dessus. Si l'une casse, rien n'est déployé.
-  2. **Deploy to VPS** : connexion SSH au VPS, `git fetch` + `git reset --hard <commit>` dans `/var/www/scrabble`, puis `scripts/deploy.sh` (rebuild du frontend, rebuild/redémarrage du conteneur backend, application du schéma).
+  2. **Deploy to VPS** : connexion SSH au VPS avec la clé de `deploy-scrabble`, qui lance `/usr/local/bin/scrabble-deploy` (voir « Chaîne de déploiement » ci-dessous), puis vérification que `https://scrabble.jennblngr.com/api/health` répond et que la page d'accueil se charge. Si l'API ne répond pas dans les 2 minutes, le job échoue.
 
 Les dépendances sont mises à jour par **Dependabot** (`.github/dependabot.yml`) : chaque lundi matin, il ouvre une PR qui regroupe les mises à jour mineures et correctives des paquets npm, une autre pour les GitHub Actions, et une PR par mise à jour majeure. Ces PR passent par les mêmes checks que les autres : une PR verte peut être fusionnée telle quelle, une PR rouge signale une mise à jour qui casse quelque chose.
 
 Le workflow **Deploy** peut aussi être relancé à la main depuis l'onglet _Actions_ (`workflow_dispatch`). Les secrets applicatifs restent dans le `.env` du VPS (y compris les `VITE_*` lus au build du frontend) : GitHub n'a besoin que de l'accès SSH.
 
+#### Chaîne de déploiement
+
+Les scripts exécutés sur le VPS ne sont **pas** lancés depuis le dépôt : ils sont installés à la main dans `/usr/local/bin`, appartiennent à `root`, et un push sur `main` ne peut donc pas changer ce que la clé de déploiement exécute. Le dossier [`deploy/vps/`](deploy/vps/) en garde une **copie de référence**, à tenir à jour à la main si on les modifie sur le VPS.
+
+Trois comptes se partagent le travail :
+
+| Compte            | Rôle                                                                                                                                                                                                                          |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `deploy-scrabble` | Compte SSH utilisé par GitHub Actions. Possède `/var/www/scrabble`. Sa clé est limitée dans `~/.ssh/authorized_keys` à une seule commande : `restrict,command="/usr/local/bin/scrabble-deploy" ssh-ed25519 … deploy-scrabble` |
+| `run-scrabble`    | Fait tourner les conteneurs dans son propre **Docker rootless** (socket `/run/user/<uid>/docker.sock`), sans shell de connexion (`/usr/sbin/nologin`).                                                                        |
+| `ubuntu`          | Administration. N'a accès ni au dépôt ni au Docker de `run-scrabble` sans `sudo`.                                                                                                                                             |
+
+Déroulement d'un déploiement :
+
+1. GitHub Actions se connecte en SSH en tant que `deploy-scrabble` ; la commande forcée lance [`scrabble-deploy`](deploy/vps/scrabble-deploy).
+2. `scrabble-deploy`, dans `/var/www/scrabble` : `git pull --ff-only`, `npm ci`, `npm run build:frontend` (servi statiquement par nginx), puis `sudo -u run-scrabble /usr/local/bin/scrabble-up`, seule commande que [`/etc/sudoers.d/scrabble`](deploy/vps/sudoers-scrabble) autorise à `deploy-scrabble`.
+3. [`scrabble-up`](deploy/vps/scrabble-up), en tant que `run-scrabble` : `docker compose -f docker-compose.prod.yml up -d --build --remove-orphans`, application du schéma (`node dist/db/migrate.js` dans le conteneur), puis nettoyage des images inutilisées.
+
+Le VPS déploie `main` tel qu'il est au moment où le script tourne (`git pull`), pas le commit précis qui a déclenché le workflow : si deux PR sont fusionnées coup sur coup, le premier déploiement peut déjà embarquer la seconde. Le job le signale dans ses logs, sans échouer.
+
 Mise en place (une seule fois) :
 
-1. Sur le VPS, le repo doit être un **clone git** dans `/var/www/scrabble` (pas une copie), capable de faire `git fetch` sans intervention : si le repo est privé, ajouter une _deploy key_ en lecture seule (GitHub → _Settings → Deploy keys_) et cloner en SSH (`git@github.com:jennblngr/scrabble.git`).
-2. L'utilisateur utilisé pour le déploiement doit posséder ce dossier, être dans le groupe `docker`, et avoir Node 22 + npm installés.
-3. Générer une paire de clés dédiée au déploiement et autoriser la clé publique sur le VPS :
+1. Comptes : créer `deploy-scrabble` (avec shell) et `run-scrabble` (`/usr/sbin/nologin`). Installer Docker en mode rootless pour `run-scrabble` (procédure _Rootless mode_ de la documentation Docker), avec `loginctl enable-linger run-scrabble` pour que son Docker tourne sans session ouverte. Installer Node 22 et npm pour `deploy-scrabble`.
+2. Dépôt : cloner le repo dans `/var/www/scrabble`, propriété de `deploy-scrabble`, lisible par `run-scrabble` (Compose y lit `docker-compose.prod.yml`, `.env` et le contexte de build). Si le repo est privé, ajouter une _deploy key_ en lecture seule (GitHub → _Settings → Deploy keys_) et cloner en SSH. Remplir `.env` comme indiqué plus haut.
+3. Scripts : installer les fichiers de `deploy/vps/` :
    ```bash
-   ssh-keygen -t ed25519 -f scrabble_deploy -N "" -C "github-actions-deploy"
-   ssh-copy-id -i scrabble_deploy.pub <user>@<vps>
+   sudo install -o root -g root -m 755 deploy/vps/scrabble-deploy deploy/vps/scrabble-up /usr/local/bin/
+   sudo install -o root -g root -m 440 deploy/vps/sudoers-scrabble /etc/sudoers.d/scrabble
+   sudo visudo -c
+   ```
+4. Clé de déploiement : générer une paire dédiée, et ajouter la clé publique à `/home/deploy-scrabble/.ssh/authorized_keys` **précédée de** `restrict,command="/usr/local/bin/scrabble-deploy" ` (pas de `ssh-copy-id`, qui l'ajouterait sans restriction) :
+   ```bash
+   ssh-keygen -t ed25519 -f scrabble_deploy -N "" -C "deploy-scrabble"
    ssh-keyscan -p 22 <vps>   # sortie à coller dans VPS_SSH_KNOWN_HOSTS
    ```
-4. Dans GitHub → _Settings → Environments_, créer l'environnement `production` et y ajouter les secrets :
+5. Dans GitHub → _Settings → Environments_, créer l'environnement `production` et y ajouter les secrets :
    - `VPS_HOST` : IP ou nom d'hôte du VPS
-   - `VPS_USER` : utilisateur SSH
+   - `VPS_USER` : `deploy-scrabble`
    - `VPS_SSH_KEY` : contenu de la clé **privée** `scrabble_deploy`
    - `VPS_SSH_KNOWN_HOSTS` : sortie de `ssh-keyscan`
    - `VPS_PORT` (optionnel, 22 par défaut)
-   - variable `VPS_APP_DIR` (optionnelle, `/var/www/scrabble` par défaut)
 
-Pour déployer à la main depuis le VPS : `git fetch origin && git reset --hard origin/main && ./scripts/deploy.sh`.
+Pour déployer à la main depuis le VPS : `sudo -u deploy-scrabble /usr/local/bin/scrabble-deploy`.
+
+Pour voir l'état des conteneurs (le backend doit être `healthy`) :
+
+```bash
+sudo -u run-scrabble env HOME=/home/run-scrabble docker --host unix:///run/user/$(id -u run-scrabble)/docker.sock ps
+```
 
 ### Aperçu du frontend par pull request (Cloudflare Pages)
 
