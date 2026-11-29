@@ -15,7 +15,8 @@ await applySchema();
 await loadAccounts();
 await registerAuth(app);
 
-app.get("/api/health", async () => ({ ok: true }));
+// Silent: Docker's HEALTHCHECK calls this every 30 seconds and would drown the real logs.
+app.get("/api/health", { logLevel: "silent" }, async () => ({ ok: true }));
 
 app.get("/api/games", async (req, reply) => {
   const username = getUsernameFromRequest(req);
