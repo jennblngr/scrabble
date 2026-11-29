@@ -39,7 +39,7 @@ Le style du code est vérifié par ESLint (`eslint.config.js`) et Prettier (`.pr
 node packages/backend/scripts/hash-password.mjs "motdepasse"
 ```
 
-Coller le hash obtenu dans `PLAYER1_PASSWORD_HASH` / `PLAYER2_PASSWORD_HASH` du `.env`. Les pseudos (`PLAYER1_USERNAME` / `PLAYER2_USERNAME`) sont aussi affichés comme choix rapides sur la page de connexion, via `GET /api/auth/players`.
+Coller le hash obtenu dans `PLAYER1_PASSWORD_HASH` / `PLAYER2_PASSWORD_HASH` du `.env`. La page de connexion demande le pseudo (`PLAYER1_USERNAME` / `PLAYER2_USERNAME`), sans tenir compte de la casse : la liste des comptes (`GET /api/auth/players`) n'est donnée qu'à un joueur connecté.
 
 ### Inviter un joueur / mot de passe oublié
 
