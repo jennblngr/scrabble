@@ -77,12 +77,16 @@ Ce projet ne fournit pas son propre reverse proxy : sur un VPS mutualisé qui h�
 
 ### Déploiement continu (GitHub Actions)
 
-Chaque push sur `main` déclenche `.github/workflows/deploy.yml` :
+Les vérifications et le déploiement sont dans deux workflows :
 
-1. **Build check** : `npm ci` + `npm run build` (typecheck et build de shared, backend, frontend). Si ça casse, rien n'est déployé.
-2. **Deploy** : connexion SSH au VPS, `git fetch` + `git reset --hard <commit>` dans `/var/www/scrabble`, puis `scripts/deploy.sh` (rebuild du frontend, rebuild/redémarrage du conteneur backend, application du schéma).
+- `.github/workflows/checks.yml` (**Checks**) tourne sur chaque pull request vers `main` :
+  1. **Build and test** : `npm ci` + `npm run build` (typecheck et build de shared, backend, frontend) + `npm test`.
+  2. **Docker image** : construit l'image du backend avec le même Dockerfile que la production, la démarre avec un Postgres 16 et attend la réponse de `/api/health`.
+- `.github/workflows/deploy.yml` (**Deploy**) tourne sur chaque push sur `main` :
+  1. **Checks** : relance les deux vérifications ci-dessus. Si l'une casse, rien n'est déployé.
+  2. **Deploy to VPS** : connexion SSH au VPS, `git fetch` + `git reset --hard <commit>` dans `/var/www/scrabble`, puis `scripts/deploy.sh` (rebuild du frontend, rebuild/redémarrage du conteneur backend, application du schéma).
 
-Le workflow peut aussi être relancé à la main depuis l'onglet *Actions* (`workflow_dispatch`). Les secrets applicatifs restent dans le `.env` du VPS (y compris les `VITE_*` lus au build du frontend) : GitHub n'a besoin que de l'accès SSH.
+Le workflow **Deploy** peut aussi être relancé à la main depuis l'onglet *Actions* (`workflow_dispatch`). Les secrets applicatifs restent dans le `.env` du VPS (y compris les `VITE_*` lus au build du frontend) : GitHub n'a besoin que de l'accès SSH.
 
 Mise en place (une seule fois) :
 
