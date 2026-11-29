@@ -25,7 +25,12 @@ describe("createEmptyBoard", () => {
   it("puts the centre star on H8 and triple words in the corners", () => {
     expect(CENTER_CELL).toEqual({ row: 7, col: 7 });
     expect(board[7][7].bonus).toBe("CENTER");
-    for (const [r, c] of [[0, 0], [0, 14], [14, 0], [14, 14]]) {
+    for (const [r, c] of [
+      [0, 0],
+      [0, 14],
+      [14, 0],
+      [14, 14],
+    ]) {
       expect(board[r][c].bonus).toBe("TW");
     }
   });

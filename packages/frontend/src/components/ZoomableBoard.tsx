@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { Board as BoardType, MoveResult, PlacedTile } from "@scrabble/shared";
 import { Board } from "./Board";
 
@@ -10,7 +10,7 @@ interface ZoomableBoardProps {
     row: number,
     col: number,
     letter: string,
-    isBlank: boolean
+    isBlank: boolean,
   ) => {
     onPointerDown: (e: ReactPointerEvent<HTMLButtonElement>) => void;
   };
@@ -33,6 +33,18 @@ const DOUBLE_TAP_MS = 300;
 interface Point {
   x: number;
   y: number;
+}
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, value));
+}
+
+function clampPan(el: HTMLElement | null, nextPan: Point, nextZoom: number): Point {
+  if (!el || nextZoom <= 1) return { x: 0, y: 0 };
+  const rect = el.getBoundingClientRect();
+  const maxX = (rect.width * (nextZoom - 1)) / 2;
+  const maxY = (rect.height * (nextZoom - 1)) / 2;
+  return { x: clamp(nextPan.x, -maxX, maxX), y: clamp(nextPan.y, -maxY, maxY) };
 }
 
 interface Gesture {
@@ -71,43 +83,35 @@ export function ZoomableBoard({
   const gestureRef = useRef<Gesture | null>(null);
   const lastTapRef = useRef(0);
 
-  function clamp(value: number, min: number, max: number) {
-    return Math.min(max, Math.max(min, value));
-  }
-
-  function clampPan(nextPan: Point, nextZoom: number): Point {
-    const el = viewportRef.current;
-    if (!el || nextZoom <= 1) return { x: 0, y: 0 };
-    const rect = el.getBoundingClientRect();
-    const maxX = (rect.width * (nextZoom - 1)) / 2;
-    const maxY = (rect.height * (nextZoom - 1)) / 2;
-    return { x: clamp(nextPan.x, -maxX, maxX), y: clamp(nextPan.y, -maxY, maxY) };
-  }
-
-  function commit(nextZoom: number, nextPan: Point) {
+  // commit and zoomAt only touch refs and state setters, so they are created
+  // once: the wheel listener below can depend on them without re-attaching.
+  const commit = useCallback((nextZoom: number, nextPan: Point) => {
     const clampedZoom = clamp(nextZoom, MIN_ZOOM, MAX_ZOOM);
-    const clampedPan = clampPan(nextPan, clampedZoom);
+    const clampedPan = clampPan(viewportRef.current, nextPan, clampedZoom);
     zoomRef.current = clampedZoom;
     panRef.current = clampedPan;
     setZoomState(clampedZoom);
     setPanState(clampedPan);
-  }
+  }, []);
 
   // Keeps the content point under `focal` fixed on screen while zooming from
   // (baseZoom, basePan) to nextZoom.
-  function zoomAt(nextZoom: number, focal: Point, baseZoom: number, basePan: Point) {
-    const el = viewportRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const mid = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-    const clampedZoom = clamp(nextZoom, MIN_ZOOM, MAX_ZOOM);
-    const contentX = (focal.x - mid.x - basePan.x) / baseZoom;
-    const contentY = (focal.y - mid.y - basePan.y) / baseZoom;
-    commit(clampedZoom, {
-      x: focal.x - mid.x - contentX * clampedZoom,
-      y: focal.y - mid.y - contentY * clampedZoom,
-    });
-  }
+  const zoomAt = useCallback(
+    (nextZoom: number, focal: Point, baseZoom: number, basePan: Point) => {
+      const el = viewportRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const mid = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      const clampedZoom = clamp(nextZoom, MIN_ZOOM, MAX_ZOOM);
+      const contentX = (focal.x - mid.x - basePan.x) / baseZoom;
+      const contentY = (focal.y - mid.y - basePan.y) / baseZoom;
+      commit(clampedZoom, {
+        x: focal.x - mid.x - contentX * clampedZoom,
+        y: focal.y - mid.y - contentY * clampedZoom,
+      });
+    },
+    [commit],
+  );
 
   function resetZoom() {
     commit(1, { x: 0, y: 0 });
@@ -230,14 +234,11 @@ export function ZoomableBoard({
 
     el.addEventListener("wheel", handleWheel, { passive: false });
     return () => el.removeEventListener("wheel", handleWheel);
-  }, []);
+  }, [commit, zoomAt]);
 
   return (
     <div ref={viewportRef} className="board-viewport" onPointerDown={handlePointerDown}>
-      <div
-        className="board-viewport__inner"
-        style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
-      >
+      <div className="board-viewport__inner" style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}>
         <Board
           board={board}
           pending={pending}
@@ -257,7 +258,16 @@ export function ZoomableBoard({
           aria-label="Réinitialiser le zoom"
           title="Réinitialiser le zoom"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
             <circle cx="11" cy="11" r="7"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             <line x1="8" y1="11" x2="14" y2="11"></line>

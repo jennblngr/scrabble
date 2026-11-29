@@ -18,6 +18,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # ESLint errors and files that Prettier would rewrite fail the job before
+      # the build. ESLint warnings are reported but do not fail it.
+      - run: npm run lint
+      - run: npm run format:check
       # Type-checks and builds shared, backend and frontend: a broken commit
       # stops here and never reaches the VPS.
       - run: npm run build

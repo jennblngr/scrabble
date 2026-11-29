@@ -21,9 +21,7 @@ export interface PlayerStats {
 }
 
 export function computeStats(games: GameSummary[], username: string): PlayerStats {
-  const finished = games.filter(
-    (g) => g.status === "finished" && g.players.some((p) => p.username === username)
-  );
+  const finished = games.filter((g) => g.status === "finished" && g.players.some((p) => p.username === username));
   const outcomes = finished.map((g) => gameOutcome(g, username));
   const wins = outcomes.filter((o) => o === "won").length;
   const losses = outcomes.filter((o) => o === "lost").length;

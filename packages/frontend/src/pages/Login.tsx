@@ -48,13 +48,7 @@ export function Login({ onLoggedIn }: LoginProps) {
           <legend>Pseudo</legend>
           {players.map((p) => (
             <label key={p} className="login__player-option">
-              <input
-                type="radio"
-                name="username"
-                value={p}
-                checked={username === p}
-                onChange={() => setUsername(p)}
-              />
+              <input type="radio" name="username" value={p} checked={username === p} onChange={() => setUsername(p)} />
               {p}
             </label>
           ))}

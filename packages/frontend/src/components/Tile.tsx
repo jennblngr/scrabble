@@ -36,7 +36,7 @@ export function Tile({
   onPointerUp,
   onPointerCancel,
 }: TileProps) {
-  const value = isBlank ? 0 : LETTER_VALUES[letter] ?? 0;
+  const value = isBlank ? 0 : (LETTER_VALUES[letter] ?? 0);
   return (
     <button
       type="button"
@@ -56,7 +56,10 @@ export function Tile({
       <span className="tile__letter">{letter}</span>
       {!isBlank && <span className="tile__value">{value}</span>}
       {unseen && (
-        <span className={`tile__unseen-dot${unseen === "third" ? " tile__unseen-dot--third" : ""}`} aria-hidden="true" />
+        <span
+          className={`tile__unseen-dot${unseen === "third" ? " tile__unseen-dot--third" : ""}`}
+          aria-hidden="true"
+        />
       )}
     </button>
   );

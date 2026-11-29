@@ -17,7 +17,7 @@ export function scoreMove(board: Board, words: WordCells[], placed: PlacedTile[]
       const existingCell = board[row][col];
       const isBlank = newTile ? newTile.isBlank : existingCell.isBlank;
       const letter = newTile ? newTile.letter : existingCell.letter!;
-      const letterValue = isBlank ? 0 : LETTER_VALUES[letter] ?? 0;
+      const letterValue = isBlank ? 0 : (LETTER_VALUES[letter] ?? 0);
 
       // Bonus squares only apply the turn a tile is placed on them.
       const bonus = newTile ? existingCell.bonus : null;
@@ -33,10 +33,12 @@ export function scoreMove(board: Board, words: WordCells[], placed: PlacedTile[]
     wordScore *= wordMultiplier;
 
     return {
-      word: word.cells.map(({ row, col }) => {
-        const newTile = placedByPos.get(key(row, col));
-        return newTile ? newTile.letter : board[row][col].letter!;
-      }).join(""),
+      word: word.cells
+        .map(({ row, col }) => {
+          const newTile = placedByPos.get(key(row, col));
+          return newTile ? newTile.letter : board[row][col].letter!;
+        })
+        .join(""),
       cells: word.cells,
       score: wordScore,
     };

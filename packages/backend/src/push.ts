@@ -15,7 +15,7 @@ export async function saveSubscription(username: string, subscription: PushSubsc
   await pool.query(
     `INSERT INTO push_subscriptions (username, endpoint, keys) VALUES ($1, $2, $3)
      ON CONFLICT (username, endpoint) DO UPDATE SET keys = EXCLUDED.keys`,
-    [username, subscription.endpoint, JSON.stringify(subscription.keys)]
+    [username, subscription.endpoint, JSON.stringify(subscription.keys)],
   );
 }
 
@@ -24,7 +24,7 @@ export async function notifyUser(username: string, payload: { title: string; bod
 
   const { rows } = await pool.query<PushSubscriptionRow>(
     `SELECT endpoint, keys FROM push_subscriptions WHERE username = $1`,
-    [username]
+    [username],
   );
 
   await Promise.all(
@@ -32,7 +32,7 @@ export async function notifyUser(username: string, payload: { title: string; bod
       try {
         await webpush.sendNotification(
           { endpoint: row.endpoint, keys: row.keys } as webpush.PushSubscription,
-          JSON.stringify(payload)
+          JSON.stringify(payload),
         );
       } catch (err) {
         // A 410/404 means the subscription is stale; remove it so we stop retrying.
@@ -46,6 +46,6 @@ export async function notifyUser(username: string, payload: { title: string; bod
           console.error("Push notification failed", err);
         }
       }
-    })
+    }),
   );
 }

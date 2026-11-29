@@ -21,7 +21,7 @@ export function Ticker({ children, contentKey, className }: TickerProps) {
   const innerRef = useRef<HTMLSpanElement>(null);
   const [overflow, setOverflow] = useState(0);
   const [reducedMotion] = useState(
-    () => typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    () => typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
 
   useLayoutEffect(() => {
@@ -51,7 +51,7 @@ export function Ticker({ children, contentKey, className }: TickerProps) {
         { transform: `translateX(-${overflow}px)`, offset: (PAUSE_MS + scrollMs) / total },
         { transform: `translateX(-${overflow}px)` },
       ],
-      { duration: total, iterations: Infinity, easing: "linear" }
+      { duration: total, iterations: Infinity, easing: "linear" },
     );
     return () => animation.cancel();
   }, [scrolling, overflow, contentKey]);

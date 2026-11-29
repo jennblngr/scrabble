@@ -17,7 +17,7 @@ interface RackProps {
   dragHandlers: (
     tileId: string,
     letter: string,
-    isBlank: boolean
+    isBlank: boolean,
   ) => {
     onPointerDown: (e: PointerEvent<HTMLButtonElement>) => void;
   };

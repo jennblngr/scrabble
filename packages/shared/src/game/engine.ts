@@ -121,7 +121,7 @@ export function applyPlace(
   game: InternalGame,
   username: string,
   placed: PlacedTile[],
-  isValidWord: WordValidator
+  isValidWord: WordValidator,
 ): MoveResult {
   requireTurn(game, username);
   const player = currentPlayer(game, username);
@@ -215,7 +215,10 @@ export function applyExchange(game: InternalGame, username: string, rackTileIds:
   }
 
   const keptRack = player.rack.filter((t) => !idsToExchange.has(t.id));
-  const bagWithReturnedTiles = shuffleIn(game.bag, tilesToExchange.map((t) => t.letter));
+  const bagWithReturnedTiles = shuffleIn(
+    game.bag,
+    tilesToExchange.map((t) => t.letter),
+  );
   const { rack, bag } = fillRack(bagWithReturnedTiles, keptRack);
 
   player.rack = rack;
@@ -240,7 +243,7 @@ function shuffleIn(bag: string[], returnedLetters: string[]): string[] {
 }
 
 function rackValue(rack: RackTile[]): number {
-  return rack.reduce((sum, t) => sum + (t.letter === "" ? 0 : LETTER_VALUES[t.letter] ?? 0), 0);
+  return rack.reduce((sum, t) => sum + (t.letter === "" ? 0 : (LETTER_VALUES[t.letter] ?? 0)), 0);
 }
 
 /**

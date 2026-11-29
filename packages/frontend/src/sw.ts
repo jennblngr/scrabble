@@ -14,7 +14,7 @@ cleanupOutdatedCaches();
 registerRoute(
   new NavigationRoute(createHandlerBoundToURL("index.html"), {
     denylist: [/^\/api/, /^\/socket\.io/],
-  })
+  }),
 );
 
 self.addEventListener("push", (event: PushEvent) => {
@@ -25,7 +25,7 @@ self.addEventListener("push", (event: PushEvent) => {
       body: data.body,
       icon: "/icons/icon-192.png",
       badge: "/icons/icon-192.png",
-    })
+    }),
   );
 });
 
@@ -36,6 +36,6 @@ self.addEventListener("notificationclick", (event: NotificationEvent) => {
       const existing = clientsArr.find((c) => "focus" in c);
       if (existing) return (existing as WindowClient).focus();
       return self.clients.openWindow("/");
-    })
+    }),
   );
 });

@@ -39,7 +39,16 @@ export function Stats({ username, onBack }: StatsProps) {
             aria-label="Retour aux parties"
             title="Retour aux parties"
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <line x1="19" y1="12" x2="5" y2="12"></line>
               <polyline points="12 19 5 12 12 5"></polyline>
             </svg>
@@ -56,14 +65,26 @@ export function Stats({ username, onBack }: StatsProps) {
       {stats && (
         <dl className="stats__grid">
           <StatCard label="Parties jouées" value={String(stats.played)} wide />
-          <StatCard label="Score moyen par coup" value={stats.averageMoveScore === null ? "–" : decimal.format(stats.averageMoveScore)} wide />
-          <StatCard label="Meilleur coup" value={stats.bestMoveScore === null ? "–" : String(stats.bestMoveScore)} wide />
+          <StatCard
+            label="Score moyen par coup"
+            value={stats.averageMoveScore === null ? "–" : decimal.format(stats.averageMoveScore)}
+            wide
+          />
+          <StatCard
+            label="Meilleur coup"
+            value={stats.bestMoveScore === null ? "–" : String(stats.bestMoveScore)}
+            wide
+          />
           <StatCard label="Victoires" value={String(stats.wins)} />
           <StatCard label="Défaites" value={String(stats.losses)} />
           <StatCard
             label="Ratio victoires / défaites"
             value={formatRatio(stats)}
-            note={stats.ties > 0 ? `${stats.ties} égalité${stats.ties > 1 ? "s" : ""} non comptée${stats.ties > 1 ? "s" : ""}` : undefined}
+            note={
+              stats.ties > 0
+                ? `${stats.ties} égalité${stats.ties > 1 ? "s" : ""} non comptée${stats.ties > 1 ? "s" : ""}`
+                : undefined
+            }
             wide
           />
         </dl>

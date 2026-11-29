@@ -23,6 +23,16 @@ nginx/scrabble.conf       config nginx à installer sur le VPS (reverse proxy + 
 5. Lancer le backend : `npm run dev:backend` (port 4000)
 6. Lancer le frontend : `npm run dev:frontend` (Vite proxy `/api` et `/socket.io` vers le backend)
 
+### Lint et formatage
+
+Le style du code est vérifié par ESLint (`eslint.config.js`) et Prettier (`.prettierrc`), installés à la racine pour les 3 packages et les scripts :
+
+- `npm run lint` : lance ESLint sur tout le dépôt. Les erreurs font échouer la commande, les avertissements non.
+- `npm run format` : reformate tous les fichiers avec Prettier.
+- `npm run format:check` : vérifie le formatage sans rien modifier (c'est la commande utilisée par la CI).
+
+À lancer avant chaque commit : `npm run format`, puis `npm run lint`. Pour que `git blame` ignore les commits de reformatage listés dans `.git-blame-ignore-revs` : `git config blame.ignoreRevsFile .git-blame-ignore-revs` (GitHub le fait automatiquement).
+
 ### Générer les mots de passe des joueurs
 
 ```
@@ -80,17 +90,17 @@ Ce projet ne fournit pas son propre reverse proxy : sur un VPS mutualisé qui h�
 Les vérifications et le déploiement sont dans deux workflows :
 
 - `.github/workflows/checks.yml` (**Checks**) tourne sur chaque pull request vers `main` :
-  1. **Build and test** : `npm ci` + `npm run build` (typecheck et build de shared, backend, frontend) + `npm test`.
+  1. **Build and test** : `npm ci`, puis `npm run lint` (ESLint) et `npm run format:check` (Prettier), puis `npm run build` (typecheck et build de shared, backend, frontend) et `npm test`. Une erreur ESLint ou un fichier mal formaté fait échouer le job.
   2. **Docker image** : construit l'image du backend avec le même Dockerfile que la production, la démarre avec un Postgres 16 et attend la réponse de `/api/health`.
 - `.github/workflows/deploy.yml` (**Deploy**) tourne sur chaque push sur `main` :
   1. **Checks** : relance les deux vérifications ci-dessus. Si l'une casse, rien n'est déployé.
   2. **Deploy to VPS** : connexion SSH au VPS, `git fetch` + `git reset --hard <commit>` dans `/var/www/scrabble`, puis `scripts/deploy.sh` (rebuild du frontend, rebuild/redémarrage du conteneur backend, application du schéma).
 
-Le workflow **Deploy** peut aussi être relancé à la main depuis l'onglet *Actions* (`workflow_dispatch`). Les secrets applicatifs restent dans le `.env` du VPS (y compris les `VITE_*` lus au build du frontend) : GitHub n'a besoin que de l'accès SSH.
+Le workflow **Deploy** peut aussi être relancé à la main depuis l'onglet _Actions_ (`workflow_dispatch`). Les secrets applicatifs restent dans le `.env` du VPS (y compris les `VITE_*` lus au build du frontend) : GitHub n'a besoin que de l'accès SSH.
 
 Mise en place (une seule fois) :
 
-1. Sur le VPS, le repo doit être un **clone git** dans `/var/www/scrabble` (pas une copie), capable de faire `git fetch` sans intervention : si le repo est privé, ajouter une *deploy key* en lecture seule (GitHub → *Settings → Deploy keys*) et cloner en SSH (`git@github.com:jennblngr/scrabble.git`).
+1. Sur le VPS, le repo doit être un **clone git** dans `/var/www/scrabble` (pas une copie), capable de faire `git fetch` sans intervention : si le repo est privé, ajouter une _deploy key_ en lecture seule (GitHub → _Settings → Deploy keys_) et cloner en SSH (`git@github.com:jennblngr/scrabble.git`).
 2. L'utilisateur utilisé pour le déploiement doit posséder ce dossier, être dans le groupe `docker`, et avoir Node 22 + npm installés.
 3. Générer une paire de clés dédiée au déploiement et autoriser la clé publique sur le VPS :
    ```bash
@@ -98,7 +108,7 @@ Mise en place (une seule fois) :
    ssh-copy-id -i scrabble_deploy.pub <user>@<vps>
    ssh-keyscan -p 22 <vps>   # sortie à coller dans VPS_SSH_KNOWN_HOSTS
    ```
-4. Dans GitHub → *Settings → Environments*, créer l'environnement `production` et y ajouter les secrets :
+4. Dans GitHub → _Settings → Environments_, créer l'environnement `production` et y ajouter les secrets :
    - `VPS_HOST` : IP ou nom d'hôte du VPS
    - `VPS_USER` : utilisateur SSH
    - `VPS_SSH_KEY` : contenu de la clé **privée** `scrabble_deploy`
@@ -111,6 +121,7 @@ Pour déployer à la main depuis le VPS : `git fetch origin && git reset --hard 
 ## Statut de l'implémentation
 
 Déjà en place :
+
 - Plateau 15x15 avec les cases bonus standard, sac et distribution des lettres françaises (102 tuiles)
 - Validation des règles de pose (alignement, connexion, case centrale, mots formés) et calcul du score (bonus lettre/mot, scrabble +50)
 - Synchronisation temps réel via Socket.io (pose, passe, échange, chat), persistance PostgreSQL, notifications push Web Push

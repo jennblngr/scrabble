@@ -101,7 +101,16 @@ export function GamesList({ username, onLoggedOut, onOpenGame, onOpenStats }: Ga
             aria-label="Statistiques"
             title="Statistiques"
           >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <line x1="6" y1="20" x2="6" y2="14"></line>
               <line x1="12" y1="20" x2="12" y2="4"></line>
               <line x1="18" y1="20" x2="18" y2="10"></line>
@@ -118,7 +127,16 @@ export function GamesList({ username, onLoggedOut, onOpenGame, onOpenStats }: Ga
             aria-expanded={inviting}
             title="Inviter un joueur"
           >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
               <circle cx="8.5" cy="7" r="4"></circle>
               <line x1="20" y1="8" x2="20" y2="14"></line>
@@ -132,7 +150,16 @@ export function GamesList({ username, onLoggedOut, onOpenGame, onOpenStats }: Ga
             aria-label="Déconnexion"
             title="Déconnexion"
           >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
               <polyline points="16 17 21 12 16 7"></polyline>
               <line x1="21" y1="12" x2="9" y2="12"></line>
@@ -159,9 +186,7 @@ export function GamesList({ username, onLoggedOut, onOpenGame, onOpenStats }: Ga
         {choosing ? "Annuler" : "+ Nouvelle partie"}
       </button>
 
-      {choosing && (
-        <NewGameForm otherPlayers={otherPlayers} creating={creating} onStart={handleCreate} />
-      )}
+      {choosing && <NewGameForm otherPlayers={otherPlayers} creating={creating} onStart={handleCreate} />}
 
       {games === null ? (
         <p className="games-list__empty">Chargement...</p>
@@ -374,7 +399,16 @@ function InvitePanel({ players, onClose }: { players: string[]; onClose: () => v
                   <span>{p}</span>
                   <span className="new-game__check" aria-hidden="true">
                     {resetFor === p && (
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
                         <polyline points="20 6 9 17 4 12"></polyline>
                       </svg>
                     )}
@@ -453,9 +487,7 @@ function NewGameForm({
       </fieldset>
 
       <fieldset className="new-game__step">
-        <legend>
-          {opponentCount === 1 ? "Choisis ton adversaire" : `Choisis tes ${opponentCount} adversaires`}
-        </legend>
+        <legend>{opponentCount === 1 ? "Choisis ton adversaire" : `Choisis tes ${opponentCount} adversaires`}</legend>
         <ul className="new-game__players">
           {otherPlayers.map((name) => {
             const isSelected = selected.includes(name);
@@ -471,7 +503,16 @@ function NewGameForm({
                   <span>{name}</span>
                   <span className="new-game__check" aria-hidden="true">
                     {isSelected && (
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
                         <polyline points="20 6 9 17 4 12"></polyline>
                       </svg>
                     )}
@@ -513,18 +554,14 @@ function GameRow({
   const scoreRow = me ? [me, ...opponents] : opponents;
 
   const status =
-    game.status === "finished"
-      ? { won: "Gagnée", lost: "Perdue", tied: "Égalité" }[gameOutcome(game, username)]
-      : null;
+    game.status === "finished" ? { won: "Gagnée", lost: "Perdue", tied: "Égalité" }[gameOutcome(game, username)] : null;
 
   const lastActivity =
     game.lastRemindedAt && new Date(game.lastRemindedAt) > new Date(game.updatedAt)
       ? game.lastRemindedAt
       : game.updatedAt;
   const canRemind =
-    game.status !== "finished" &&
-    !isMyTurn &&
-    Date.now() - new Date(lastActivity).getTime() >= REMINDER_DELAY_MS;
+    game.status !== "finished" && !isMyTurn && Date.now() - new Date(lastActivity).getTime() >= REMINDER_DELAY_MS;
 
   async function handleRemind(e: React.MouseEvent) {
     e.stopPropagation();
@@ -567,7 +604,9 @@ function GameRow({
             {opponents.map((p, i) => (
               <span key={p.username}>
                 {i > 0 && " et "}
-                <span className={isThirdFor(game.players, username, p.username) ? "games-list__score-third" : undefined}>
+                <span
+                  className={isThirdFor(game.players, username, p.username) ? "games-list__score-third" : undefined}
+                >
                   {p.username}
                 </span>
               </span>
@@ -586,7 +625,16 @@ function GameRow({
           aria-label="Relancer"
           title="Relancer"
         >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
             <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
             <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
           </svg>
@@ -599,7 +647,16 @@ function GameRow({
         aria-label="Supprimer la partie"
         title="Supprimer la partie"
       >
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <svg
+          width="15"
+          height="15"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           <polyline points="3 6 5 6 21 6"></polyline>
           <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
           <path d="M10 11v6"></path>

@@ -13,6 +13,19 @@
     "build:frontend": "npm run build:shared && npm run build --workspace packages/frontend",
     "build": "npm run build:backend && npm run build:frontend",
     "test": "npm test --workspaces --if-present",
-    "db:migrate": "npm run db:migrate --workspace packages/backend"
-  }
+    "db:migrate": "npm run db:migrate --workspace packages/backend",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1",
+    "typescript-eslint": "^8.74.0"
+  },
+  "type": "module"
 }

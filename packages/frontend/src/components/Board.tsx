@@ -10,7 +10,7 @@ interface BoardProps {
     row: number,
     col: number,
     letter: string,
-    isBlank: boolean
+    isBlank: boolean,
   ) => {
     onPointerDown: (e: PointerEvent<HTMLButtonElement>) => void;
   };
@@ -46,7 +46,7 @@ export function Board({
   const pendingByCell = new Map(pending.map((t) => [`${t.row},${t.col}`, t]));
 
   const previewCells = new Set(
-    (preview?.words ?? []).flatMap((word) => word.cells.map(({ row, col }) => `${row},${col}`))
+    (preview?.words ?? []).flatMap((word) => word.cells.map(({ row, col }) => `${row},${col}`)),
   );
 
   // Bounding box of the tiles just placed by the last move: since a move
@@ -137,13 +137,13 @@ export function Board({
         label: moveScore != null ? `+${moveScore}` : null,
       }
     : previewBounds && preview
-    ? {
-        bounds: previewBounds,
-        state: "preview",
-        boxed: previewIsRectangular,
-        label: `${preview.totalScore}`,
-      }
-    : null;
+      ? {
+          bounds: previewBounds,
+          state: "preview",
+          boxed: previewIsRectangular,
+          label: `${preview.totalScore}`,
+        }
+      : null;
 
   return (
     <div className="board">
@@ -187,7 +187,7 @@ export function Board({
               <div className="board__cell__outline" style={previewOutline(cell.row, cell.col)} />
             </div>
           );
-        })
+        }),
       )}
       {overlay && (
         <div

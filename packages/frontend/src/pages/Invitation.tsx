@@ -68,8 +68,7 @@ export function Invitation({ token, onDone, onCancel }: InvitationProps) {
           <p className="invitation__intro">
             {invitation.kind === "invite" ? (
               <>
-                Bienvenue <strong>{invitation.username}</strong> ! Choisis ton mot de passe pour rejoindre les
-                parties.
+                Bienvenue <strong>{invitation.username}</strong> ! Choisis ton mot de passe pour rejoindre les parties.
               </>
             ) : (
               <>
