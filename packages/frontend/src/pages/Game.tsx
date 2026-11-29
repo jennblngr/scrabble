@@ -62,6 +62,10 @@ const BAG_BLINK_MS = 800;
 // slot its predecessor just vacated (see `tile--appearing` in styles.css).
 const EXCHANGE_APPEAR_MS = 350;
 
+// One shared empty list while the state is loading, so that hooks depending
+// on the players do not see a new array on every render.
+const NO_PLAYERS: Player[] = [];
+
 function waveDuration(tileCount: number) {
   return Math.max(tileCount - 1, 0) * TILE_STAGGER_MS + TILE_ANIM_MS;
 }
@@ -346,7 +350,7 @@ export function Game({ username, gameId, connection, onBack, backLabel = "Retour
   // players take turns from my point of view.
   const opponents = useMemo(() => (state ? playersFrom(state.players, username).slice(1) : []), [state, username]);
   const isMyTurn = state?.currentPlayerId === username;
-  const players = state?.players ?? [];
+  const players = state?.players ?? NO_PLAYERS;
 
   // A dot, in each author's color, on every tile the others placed since my
   // last turn: it stays while I arrange my own tiles and goes away once I
