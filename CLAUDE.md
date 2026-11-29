@@ -15,8 +15,38 @@ Monorepo npm workspaces, Node 22 :
 Autres points à connaître :
 
 - Langues : README et `CLAUDE.md` en français ; code, commentaires, commits, titres et descriptions de PR en anglais.
-- Secrets : jamais dans le dépôt. Seul `.env.example` est versionné, avec des valeurs vides ; les vrais secrets sont dans le `.env` du VPS et dans les secrets GitHub.
-- Dictionnaire : `packages/backend/data/dictionary/fr.txt` est un placeholder. Ne jamais y ajouter de liste sous licence (ODS).
+
+## Liste rouge
+
+Ce qui ne doit jamais arriver, quel que soit le changement. Une PR qui enfreint une de ces règles ne se fusionne pas ; l'audit de sécurité hebdomadaire les repasse une par une. Si une règle gêne, on en discute et on modifie cette liste, on ne la contourne pas dans le code.
+
+**Secrets et données sous licence**
+
+- Aucun secret dans le dépôt, ni dans son historique, ni dans les logs, ni dans le bundle du frontend. Seul `.env.example` est versionné, avec des valeurs vides ou factices ; les vrais secrets sont dans le `.env` du VPS et dans les secrets GitHub. Une variable `VITE_*` est publique : n'y mettre que ce que tout visiteur peut lire.
+- `packages/backend/data/dictionary/fr.txt` est un placeholder. Ne jamais versionner de liste de mots sous licence (ODS).
+- Ne jamais stocker ni journaliser un mot de passe ou un jeton d'invitation en clair : bcrypt pour les mots de passe, hash SHA-256 pour les jetons. Un hash de mot de passe ne sort jamais du backend.
+
+**Accès**
+
+- Pas d'inscription publique : un compte ne se crée qu'avec un lien d'invitation généré par un joueur connecté, valable 7 jours et utilisable une seule fois.
+- Toute route `/api` et tout événement Socket.io exigent une session valide, sauf `/api/health`, `/api/auth/login`, `/api/auth/logout`, `/api/push/vapid-public-key` et l'ouverture d'un lien d'invitation (`/api/invitations/:token`). Ajouter une exception se décide ici, pas dans le code.
+- L'identité vient uniquement du cookie de session signé (`httpOnly`, `sameSite`, `secure` en production), jamais d'un nom d'utilisateur envoyé par le client.
+- Une partie n'est lisible et modifiable que par ses joueurs : état, coups, discussion, relance, suppression. Connaître l'identifiant d'une partie ne donne aucun droit.
+- Un joueur ne reçoit jamais le chevalet d'un adversaire ni le contenu du sac, seulement leur taille.
+- Le serveur fait autorité : tour de jeu, tuiles posées, mots et score se valident côté backend avec le moteur de `shared`. Rien de ce que calcule le client n'est cru sur parole.
+
+**Abus**
+
+- Tout ce qu'un client peut déclencher en boucle a une limite : tentatives de connexion, création de liens d'invitation, création de parties, notifications push, messages de discussion, taille des corps de requête et des messages.
+- Un message d'erreur renvoyé au client ne contient ni trace d'exécution, ni requête SQL, ni indice sur l'existence d'un compte ou d'une partie.
+- SQL toujours paramétré (`$1`, `$2`…), jamais de valeur concaténée dans une requête.
+
+**Cloisonnement**
+
+- La démo (`pages/Demo.tsx`, `demo/`) n'importe ni `api/auth`, `api/games`, `api/socket`, ni `push`, et n'appelle jamais le backend.
+- Rien n'attaque ni ne teste la production : les essais se font en local ou dans la CI, avec des comptes et des secrets factices.
+- Un workflow GitHub ne demande que les permissions dont il a besoin, n'expose aucun secret à du code venu d'une PR externe ou de Dependabot, et seul `deploy.yml` touche au VPS.
+- Le schéma ne supprime ni ne renomme rien (voir « Le projet ») : une donnée de joueur ne se perd pas à un déploiement.
 
 ## Commandes
 
