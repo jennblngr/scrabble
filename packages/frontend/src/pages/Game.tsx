@@ -140,14 +140,12 @@ function MoveSummary({ move, isMe, accent }: { move: RecentMove; isMe: boolean; 
 function ScoreColumn({
   player,
   label,
-  align,
   active,
   accent,
   anim,
 }: {
   player: Player;
   label: string;
-  align: "left" | "center" | "right";
   active: boolean;
   accent: PlayerAccent;
   anim: ScoreAnim | null;
@@ -155,7 +153,7 @@ function ScoreColumn({
   const displayScore = useDisplayedScore(player.score, anim);
   return (
     <div
-      className={`scores__col${align === "left" ? "" : ` scores__col--${align}`}${accentClass("scores__col", accent)}${
+      className={`scores__col${accentClass("scores__col", accent)}${
         active ? " scores__col--active" : ""
       }${anim ? " scores__col--halo" : ""}`}
     >
@@ -784,13 +782,12 @@ export function Game({ username, gameId, connection, onBack, backLabel = "Retour
       </header>
 
       <div className="scores">
-        {[me, ...opponents].map((player, i, all) =>
+        {[me, ...opponents].map((player) =>
           player ? (
             <ScoreColumn
               key={player.username}
               player={player}
               label={player === me ? "Vous" : player.username}
-              align={i === 0 ? "left" : i === all.length - 1 ? "right" : "center"}
               active={state.currentPlayerId === player.username}
               accent={accentFor(state.players, username, player.username)}
               anim={scoreAnim?.username === player.username ? scoreAnim : null}
