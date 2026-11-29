@@ -4,12 +4,14 @@ const SIZE = 15;
 const CENTER = 7;
 
 // Standard 15x15 Scrabble bonus layout (symmetric across both diagonals).
+// prettier-ignore
 const TRIPLE_WORD: [number, number][] = [
   [0, 0], [0, 7], [0, 14],
   [7, 0], [7, 14],
   [14, 0], [14, 7], [14, 14],
 ];
 
+// prettier-ignore
 const DOUBLE_WORD: [number, number][] = [
   [1, 1], [2, 2], [3, 3], [4, 4],
   [1, 13], [2, 12], [3, 11], [4, 10],
@@ -17,6 +19,7 @@ const DOUBLE_WORD: [number, number][] = [
   [13, 13], [12, 12], [11, 11], [10, 10],
 ];
 
+// prettier-ignore
 const TRIPLE_LETTER: [number, number][] = [
   [1, 5], [1, 9],
   [5, 1], [5, 5], [5, 9], [5, 13],
@@ -24,6 +27,7 @@ const TRIPLE_LETTER: [number, number][] = [
   [13, 5], [13, 9],
 ];
 
+// prettier-ignore
 const DOUBLE_LETTER: [number, number][] = [
   [0, 3], [0, 11],
   [2, 6], [2, 8],

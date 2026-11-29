@@ -4,6 +4,7 @@ import { createBag, drawTiles, fillRack } from "./tiles.js";
 import { rack } from "./test-helpers.js";
 
 // The official French distribution: letter → [number of tiles, value].
+// prettier-ignore
 const FRENCH: Record<string, [number, number]> = {
   A: [9, 1], B: [2, 3], C: [2, 3], D: [3, 2], E: [15, 1], F: [2, 4], G: [2, 2],
   H: [2, 4], I: [8, 1], J: [1, 8], K: [1, 10], L: [5, 1], M: [3, 2], N: [6, 1],

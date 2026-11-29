@@ -1,0 +1,11 @@
+# Build output
+dist
+dev-dist
+build
+
+# Dependencies and lockfile
+node_modules
+package-lock.json
+
+# Data, not code
+packages/backend/data
