@@ -1,0 +1,10 @@
+#!/bin/sh
+# Run by GitHub Actions through deploy-scrabble's SSH key.
+set -eu
+cd /var/www/scrabble
+git pull --ff-only
+# The frontend is built here and served as static files by the host nginx.
+npm ci --no-audit --no-fund
+npm run build:frontend
+sudo -u run-scrabble /usr/local/bin/scrabble-up
+echo "Deployed: $(git log -1 --format='%h %s')"
