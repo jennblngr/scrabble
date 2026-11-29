@@ -6,6 +6,6 @@ cd /
 export HOME=/home/run-scrabble
 DOCKER="docker --host unix:///run/user/$(id -u)/docker.sock"
 COMPOSE="$DOCKER compose -f /var/www/scrabble/docker-compose.prod.yml"
-$COMPOSE up -d --build --remove-orphans
+$COMPOSE up -d --build --remove-orphans --wait --wait-timeout 120
 $COMPOSE exec -T backend node dist/db/migrate.js
 $DOCKER image prune -f > /dev/null
