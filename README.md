@@ -114,7 +114,7 @@ Déroulement d'un déploiement :
 
 1. GitHub Actions se connecte en SSH en tant que `deploy-scrabble` ; la commande forcée lance [`scrabble-deploy`](deploy/vps/scrabble-deploy).
 2. `scrabble-deploy`, dans `/var/www/scrabble` : `git pull --ff-only`, `npm ci`, `npm run build:frontend` (servi statiquement par nginx), puis `sudo -u run-scrabble /usr/local/bin/scrabble-up`, seule commande que [`/etc/sudoers.d/scrabble`](deploy/vps/sudoers-scrabble) autorise à `deploy-scrabble`.
-3. [`scrabble-up`](deploy/vps/scrabble-up), en tant que `run-scrabble` : `docker compose -f docker-compose.prod.yml up -d --build --remove-orphans`, application du schéma (`node dist/db/migrate.js` dans le conteneur), puis nettoyage des images inutilisées.
+3. [`scrabble-up`](deploy/vps/scrabble-up), en tant que `run-scrabble` : `docker compose -f docker-compose.prod.yml up -d --build --remove-orphans --wait --wait-timeout 120`, qui attend que Postgres et le backend soient `healthy`, puis application du schéma (`node dist/db/migrate.js` dans le conteneur) et nettoyage des images inutilisées. Si le backend n'est pas `healthy` au bout de 2 minutes (ou plante au démarrage), le script s'arrête avant le schéma et le job « Deploy to VPS » échoue.
 
 Le VPS déploie `main` tel qu'il est au moment où le script tourne (`git pull`), pas le commit précis qui a déclenché le workflow : si deux PR sont fusionnées coup sur coup, le premier déploiement peut déjà embarquer la seconde. Le job le signale dans ses logs, sans échouer.
 
@@ -139,6 +139,12 @@ Mise en place (une seule fois) :
    - `VPS_SSH_KEY` : contenu de la clé **privée** `scrabble_deploy`
    - `VPS_SSH_KNOWN_HOSTS` : sortie de `ssh-keyscan`
    - `VPS_PORT` (optionnel, 22 par défaut)
+
+Après une modification d'un script de `deploy/vps/`, la copie installée dans `/usr/local/bin` ne change pas toute seule. Une fois la modification fusionnée et déployée (le clone du VPS est alors à jour), réinstaller le script concerné, par exemple pour `scrabble-up` :
+
+```bash
+sudo install -o root -g root -m 755 /var/www/scrabble/deploy/vps/scrabble-up /usr/local/bin/
+```
 
 Pour déployer à la main depuis le VPS : `sudo -u deploy-scrabble /usr/local/bin/scrabble-deploy`.
 
