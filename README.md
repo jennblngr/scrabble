@@ -96,6 +96,8 @@ Les vérifications et le déploiement sont dans deux workflows :
   1. **Checks** : relance les deux vérifications ci-dessus. Si l'une casse, rien n'est déployé.
   2. **Deploy to VPS** : connexion SSH au VPS, `git fetch` + `git reset --hard <commit>` dans `/var/www/scrabble`, puis `scripts/deploy.sh` (rebuild du frontend, rebuild/redémarrage du conteneur backend, application du schéma).
 
+Les dépendances sont mises à jour par **Dependabot** (`.github/dependabot.yml`) : chaque lundi matin, il ouvre une PR qui regroupe les mises à jour mineures et correctives des paquets npm, une autre pour les GitHub Actions, et une PR par mise à jour majeure. Ces PR passent par les mêmes checks que les autres : une PR verte peut être fusionnée telle quelle, une PR rouge signale une mise à jour qui casse quelque chose.
+
 Le workflow **Deploy** peut aussi être relancé à la main depuis l'onglet _Actions_ (`workflow_dispatch`). Les secrets applicatifs restent dans le `.env` du VPS (y compris les `VITE_*` lus au build du frontend) : GitHub n'a besoin que de l'accès SSH.
 
 Mise en place (une seule fois) :
