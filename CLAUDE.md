@@ -53,3 +53,8 @@ Chacun décrit **son étape précise**, plus concrète que le titre de la PR. Un
 - Une PR = un sujet. Un changement sans rapport va dans une autre PR.
 - Description en anglais, courte : le problème ou le besoin, ce qui change, comment ça a été vérifié.
 - Chaque nouvelle PR part d'une branche à jour avec `main`. Ne pas réutiliser une branche déjà fusionnée sans la repartir de `main`.
+
+## Lint et formatage
+
+- Avant chaque commit, lancer `npm run format` puis `npm run lint`, et corriger les erreurs signalées. La CI (job `Build and test`) refuse une PR qui a une erreur ESLint ou un fichier que Prettier modifierait.
+- Ne jamais mélanger un reformatage massif avec un changement de code : le reformatage va dans un commit à part, qui ne contient rien d'autre, et son hash est ajouté à `.git-blame-ignore-revs` dans le commit suivant.

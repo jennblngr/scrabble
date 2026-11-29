@@ -23,6 +23,16 @@ nginx/scrabble.conf       config nginx à installer sur le VPS (reverse proxy + 
 5. Lancer le backend : `npm run dev:backend` (port 4000)
 6. Lancer le frontend : `npm run dev:frontend` (Vite proxy `/api` et `/socket.io` vers le backend)
 
+### Lint et formatage
+
+Le style du code est vérifié par ESLint (`eslint.config.js`) et Prettier (`.prettierrc`), installés à la racine pour les 3 packages et les scripts :
+
+- `npm run lint` : lance ESLint sur tout le dépôt. Les erreurs font échouer la commande, les avertissements non.
+- `npm run format` : reformate tous les fichiers avec Prettier.
+- `npm run format:check` : vérifie le formatage sans rien modifier (c'est la commande utilisée par la CI).
+
+À lancer avant chaque commit : `npm run format`, puis `npm run lint`. Pour que `git blame` ignore les commits de reformatage listés dans `.git-blame-ignore-revs` : `git config blame.ignoreRevsFile .git-blame-ignore-revs` (GitHub le fait automatiquement).
+
 ### Générer les mots de passe des joueurs
 
 ```
@@ -80,7 +90,7 @@ Ce projet ne fournit pas son propre reverse proxy : sur un VPS mutualisé qui h�
 Les vérifications et le déploiement sont dans deux workflows :
 
 - `.github/workflows/checks.yml` (**Checks**) tourne sur chaque pull request vers `main` :
-  1. **Build and test** : `npm ci` + `npm run build` (typecheck et build de shared, backend, frontend) + `npm test`.
+  1. **Build and test** : `npm ci`, puis `npm run lint` (ESLint) et `npm run format:check` (Prettier), puis `npm run build` (typecheck et build de shared, backend, frontend) et `npm test`. Une erreur ESLint ou un fichier mal formaté fait échouer le job.
   2. **Docker image** : construit l'image du backend avec le même Dockerfile que la production, la démarre avec un Postgres 16 et attend la réponse de `/api/health`.
 - `.github/workflows/deploy.yml` (**Deploy**) tourne sur chaque push sur `main` :
   1. **Checks** : relance les deux vérifications ci-dessus. Si l'une casse, rien n'est déployé.
