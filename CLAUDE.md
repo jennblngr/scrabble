@@ -5,9 +5,9 @@
 Les PR sont fusionnées avec un **commit de fusion** qui prend le **titre de la PR** (seule méthode activée sur le dépôt). L'historique de `main` se lit donc ainsi : un commit de fusion qui nomme la PR, suivi de ses commits de développement.
 
 ```
-fix(rack): place the tile where it is dropped        ← commit de fusion = titre de la PR
-fix(rack): return board tiles to the slot they are dropped on
-fix(rack): snap drops between two slots to the nearest slot
+bugfix(rack): place the tile where it is dropped     ← commit de fusion = titre de la PR
+bugfix(rack): return board tiles to the slot they are dropped on
+bugfix(rack): snap drops between two slots to the nearest slot
 ```
 
 ### Format commun
@@ -18,8 +18,14 @@ Titres de PR et messages de commit suivent le même format, en anglais :
 type(scope): description
 ```
 
-- `type` : `feature`, `fix`, `refactoring` ou `chore` (pas `feat`, `bugfix`, `ci`…).
-- `scope` : la partie de l'application concernée, en minuscules avec tirets. Réutiliser un scope existant quand il convient : `game`, `board`, `rack`, `tiles`, `games-list`, `stats`, `auth`, `notifications`, `pwa`, `demo`, `backend`, `ci`. Omettre le scope seulement pour un changement vraiment transversal.
+- `type` : l'un des six suivants, écrit tel quel (pas `feat`, `fix`, `ci`…).
+  - `feature` : nouvelle fonctionnalité ou évolution visible d'une fonctionnalité.
+  - `bugfix` : correction d'un comportement incorrect.
+  - `refactoring` : réorganisation du code sans changement de comportement.
+  - `test` : ajout ou modification de tests uniquement.
+  - `docs` : documentation uniquement (README, `CLAUDE.md`, commentaires).
+  - `chore` : tout le reste (CI, dépendances, configuration, outillage).
+- `scope` : la partie de l'application concernée, en minuscules avec tirets. Regarder d'abord si un scope déjà présent dans l'historique convient (`git log --format=%s`), par exemple `game`, `board`, `rack`, `games-list`, `stats`, `auth`, `pwa`, `ci`. Sinon, en créer un nouveau : la liste n'est pas fermée. Omettre le scope seulement pour un changement vraiment transversal.
 - `description` : à l'impératif, sans majuscule initiale ni point final, 72 caractères maximum pour la ligne entière.
 
 ### Titre de la PR
@@ -34,8 +40,8 @@ Chacun décrit **son étape précise**, plus concrète que le titre de la PR. Un
 - PR à un seul commit : le commit décrit le changement technique, la PR décrit l'effet visible.
 
   ```
-  PR     : fix(pwa): red navigation bar instead of green
-  commit : fix(pwa): use the status bar red as manifest theme_color
+  PR     : bugfix(pwa): red navigation bar instead of green
+  commit : bugfix(pwa): use the status bar red as manifest theme_color
   ```
 
 - Pas de commits fourre-tout (`wip`, `fix typo`, `address review`). Avant le premier push, intégrer les retouches au commit concerné. Après le push, ne pas réécrire l'historique : ajouter un commit au titre descriptif.
