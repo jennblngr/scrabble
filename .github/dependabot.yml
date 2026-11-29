@@ -1,0 +1,36 @@
+# Weekly dependency update pull requests.
+#
+# Titles must pass the "PR title" check (see CLAUDE.md): the "chore(deps)"
+# prefix gives "chore(deps): bump vite from 5.4.6 to 5.4.8". Minor and patch
+# updates are grouped into one pull request per ecosystem to keep the number
+# of pull requests low; each major update gets its own, since it may break.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Paris
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore(deps)
+      prefix-development: chore(deps)
+    groups:
+      npm:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Paris
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      actions:
+        update-types: [minor, patch]

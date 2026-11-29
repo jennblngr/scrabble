@@ -96,17 +96,7 @@ Les vérifications et le déploiement sont dans deux workflows :
   1. **Checks** : relance les deux vérifications ci-dessus. Si l'une casse, rien n'est déployé.
   2. **Deploy to VPS** : connexion SSH au VPS, `git fetch` + `git reset --hard <commit>` dans `/var/www/scrabble`, puis `scripts/deploy.sh` (rebuild du frontend, rebuild/redémarrage du conteneur backend, application du schéma).
 
-### Aperçu du frontend par pull request (Cloudflare Pages)
-
-`.github/workflows/preview.yml` (**Preview**) construit le frontend de chaque PR et le publie sur Cloudflare Pages, à une adresse fixe par PR (`https://pr-<numéro>.<projet>.pages.dev`). Le lien vers la démo est posté en commentaire de la PR et mis à jour à chaque push. Il n'y a pas de backend derrière un aperçu : seule la démo (`#/demo`) y est jouable, la page de connexion affiche une erreur.
-
-Mise en place (une seule fois) :
-
-1. Dans Cloudflare : _My Profile → API Tokens → Create Token → Custom token_, avec la permission _Account → Cloudflare Pages → Edit_ sur le compte.
-2. Relever l'_Account ID_ (page d'accueil du compte, ou _Workers & Pages_, colonne de droite).
-3. Dans GitHub → _Settings → Secrets and variables → Actions_, ajouter les secrets `CLOUDFLARE_API_TOKEN` et `CLOUDFLARE_ACCOUNT_ID`.
-
-Le projet Pages `scrabble-preview` est créé au premier passage. Tant que les secrets sont absents (et sur les PR de Dependabot, qui n'y ont pas accès), le job passe sans rien publier.
+Les dépendances sont mises à jour par **Dependabot** (`.github/dependabot.yml`) : chaque lundi matin, il ouvre une PR qui regroupe les mises à jour mineures et correctives des paquets npm, une autre pour les GitHub Actions, et une PR par mise à jour majeure. Ces PR passent par les mêmes checks que les autres : une PR verte peut être fusionnée telle quelle, une PR rouge signale une mise à jour qui casse quelque chose.
 
 Le workflow **Deploy** peut aussi être relancé à la main depuis l'onglet _Actions_ (`workflow_dispatch`). Les secrets applicatifs restent dans le `.env` du VPS (y compris les `VITE_*` lus au build du frontend) : GitHub n'a besoin que de l'accès SSH.
 
@@ -129,6 +119,18 @@ Mise en place (une seule fois) :
    - variable `VPS_APP_DIR` (optionnelle, `/var/www/scrabble` par défaut)
 
 Pour déployer à la main depuis le VPS : `git fetch origin && git reset --hard origin/main && ./scripts/deploy.sh`.
+
+### Aperçu du frontend par pull request (Cloudflare Pages)
+
+`.github/workflows/preview.yml` (**Preview**) construit le frontend de chaque PR et le publie sur Cloudflare Pages, à une adresse fixe par PR (`https://pr-<numéro>.<projet>.pages.dev`). Le lien vers la démo est posté en commentaire de la PR et mis à jour à chaque push. Il n'y a pas de backend derrière un aperçu : seule la démo (`#/demo`) y est jouable, la page de connexion affiche une erreur.
+
+Mise en place (une seule fois) :
+
+1. Dans Cloudflare : _My Profile → API Tokens → Create Token → Custom token_, avec la permission _Account → Cloudflare Pages → Edit_ sur le compte.
+2. Relever l'_Account ID_ (page d'accueil du compte, ou _Workers & Pages_, colonne de droite).
+3. Dans GitHub → _Settings → Secrets and variables → Actions_, ajouter les secrets `CLOUDFLARE_API_TOKEN` et `CLOUDFLARE_ACCOUNT_ID`.
+
+Le projet Pages `scrabble-preview` est créé au premier passage. Tant que les secrets sont absents (et sur les PR de Dependabot, qui n'y ont pas accès), le job passe sans rien publier.
 
 ## Statut de l'implémentation
 
