@@ -169,27 +169,41 @@ describe("applyPlace", () => {
       expect(game).toEqual(before);
     });
 
-    // BUG: applyPlace checks each placed tile against the rack on its own, so
-    // the same rack tile can be sent for several squares. Here the single E of
-    // the rack is laid twice to spell ETE. Remove `.fails` once the engine
-    // rejects a rackTileId used more than once.
-    it.fails("the same rack tile placed on two squares", () => {
+    it("the same rack tile placed on two squares", () => {
+      // The single E of the rack laid twice to spell ETE.
       const game = setup(["ETMOSAI", "SOLEEEE"]);
+      const before = structuredClone(game);
       const [e, t] = tilesFromRack(player(game, "alice").rack, "ET", 7, 6);
       const placed: PlacedTile[] = [e, t, { ...e, col: 8 }];
-      expect(() => applyPlace(game, "alice", placed, isValidWord)).toThrow(MoveError);
+
+      expectRefused(() => applyPlace(game, "alice", placed, isValidWord), /même tuile/);
+      expect(game).toEqual(before);
     });
 
-    // BUG: the letter chosen for a blank is never checked. A blank left
-    // unassigned (letter "") occupies a square without adding a letter to the
-    // word, so M-O-(blank)-T is read as MOT and accepted. Remove `.fails` once
-    // the engine requires a blank to be assigned exactly one letter.
-    it.fails("a blank that was not given a letter", () => {
+    it("a blank that was not given a letter", () => {
+      // Unassigned, the blank would sit between O and T without counting in MOT.
       const game = setup(["MOT?AEI", "SOLEEEE"]);
       const [m, o, t] = tilesFromRack(player(game, "alice").rack, "MOT", 7, 6);
       const blank: PlacedTile = { row: 7, col: 8, letter: "", isBlank: true, rackTileId: "alice-3" };
       const placed = [m, o, blank, { ...t, col: 9 }];
-      expect(() => applyPlace(game, "alice", placed, isValidWord)).toThrow(MoveError);
+
+      expectRefused(() => applyPlace(game, "alice", placed, isValidWord), /lettre de A à Z/);
+    });
+
+    it("an unassigned blank passed off as a regular tile", () => {
+      const game = setup(["MOT?AEI", "SOLEEEE"]);
+      const [m, o, t] = tilesFromRack(player(game, "alice").rack, "MOT", 7, 6);
+      const blank: PlacedTile = { row: 7, col: 8, letter: "", isBlank: false, rackTileId: "alice-3" };
+
+      expectRefused(() => applyPlace(game, "alice", [m, o, blank, { ...t, col: 9 }], isValidWord), /lettre de A à Z/);
+    });
+
+    it.each(["MO", "o", "É", "1", " "])("a blank played as %j", (letter) => {
+      const game = setup(["M?TSAEI", "SOLEEEE"]);
+      const placed = tilesFromRack(player(game, "alice").rack, "MoT", 7, 6);
+      placed[1] = { ...placed[1], letter };
+
+      expectRefused(() => applyPlace(game, "alice", placed, () => true), /lettre de A à Z/);
     });
   });
 });
