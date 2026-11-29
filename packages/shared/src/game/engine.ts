@@ -12,7 +12,7 @@ const NON_PLAYS_PER_PLAYER = 2;
 const PLAYABLE_LETTER = /^[A-Z]$/;
 
 export const MIN_PLAYERS = 2;
-export const MAX_PLAYERS = 3;
+export const MAX_PLAYERS = 4;
 
 export interface InternalGame {
   id: string;

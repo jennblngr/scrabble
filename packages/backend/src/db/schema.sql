@@ -1,4 +1,4 @@
--- The 2 or 3 known players authenticate via env-configured credentials (see config.ts),
+-- The known players authenticate via env-configured credentials (see config.ts),
 -- so there is no public "users" table — the username is just a string key here.
 
 CREATE TABLE IF NOT EXISTS games (

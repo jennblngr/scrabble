@@ -62,9 +62,10 @@ describe("createGame", () => {
     expect(game.board.flat().every((c) => c.letter === null)).toBe(true);
   });
 
-  it("needs 2 or 3 players", () => {
+  it("needs 2 to 4 players", () => {
     expect(() => createGame("g1", ["alice"])).toThrow();
-    expect(() => createGame("g1", ["a", "b", "c", "d"])).toThrow();
+    expect(createGame("g1", ["a", "b", "c", "d"]).bag).toHaveLength(102 - 28);
+    expect(() => createGame("g1", ["a", "b", "c", "d", "e"])).toThrow();
   });
 });
 
