@@ -3,3 +3,6 @@
 
 # chore: reformat the whole codebase with prettier
 b905acedd880a4cdc9c3b0a1a39a575fdb1ccaec
+
+# chore: let prettier format the bonus and letter tables
+2a9533649b519acfae65dc0c27666bd9ded0167f
