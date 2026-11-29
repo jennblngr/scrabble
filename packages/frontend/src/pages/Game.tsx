@@ -515,24 +515,75 @@ export function Game({ username, gameId, connection, onBack, backLabel = "Retour
       return;
     }
 
-    if (target === "rack") {
+    if (target === "rack" || target.startsWith("rack-tile:")) {
+      // Over the rack but not on a specific slot (e.g. in the gap between
+      // two slots): snap to whichever slot is nearest.
+      const slotId =
+        target === "rack" ? nearestRackSlotId(targetEl, clientX) : target.slice("rack-tile:".length);
       if (payload.source === "board") {
-        setPending((prev) => prev.filter((t) => !(t.row === payload.fromRow && t.col === payload.fromCol)));
+        returnTileToRack(payload.fromRow, payload.fromCol, targetEl, slotId, clientX);
         return;
       }
-      // Dropped on the rack but not on a specific tile: send it to the end.
-      setRackOrder((prev) => [...prev.filter((id) => id !== payload.rackTileId), payload.rackTileId]);
-      return;
+      if (slotId) reorderRack(payload.rackTileId, slotId);
     }
+  }
 
-    if (target.startsWith("rack-tile:")) {
-      if (payload.source === "board") {
-        setPending((prev) => prev.filter((t) => !(t.row === payload.fromRow && t.col === payload.fromCol)));
-        return;
+  // Takes a pending tile back off the board and puts it where it was dropped
+  // on the rack, rather than back in the slot it originally came from. On an
+  // empty slot it takes that slot; on (or next to) a letter it is inserted
+  // before or after it, depending on which side of that letter's center the
+  // pointer is.
+  function returnTileToRack(
+    fromRow: number,
+    fromCol: number,
+    targetEl: HTMLElement,
+    slotId: string | undefined,
+    clientX: number
+  ) {
+    const moved = pending.find((t) => t.row === fromRow && t.col === fromCol);
+    if (!moved) return;
+    setPending((prev) => prev.filter((t) => !(t.row === fromRow && t.col === fromCol)));
+    const movedId = moved.rackTileId;
+    if (!slotId || slotId === movedId) return;
+
+    const slotIsEmpty = pending.some((t) => t.rackTileId === slotId);
+    const slotEl = (targetEl.closest<HTMLElement>(".rack") ?? targetEl).querySelector<HTMLElement>(
+      `[data-drop-target="rack-tile:${CSS.escape(slotId)}"]`
+    );
+    const rect = slotEl?.getBoundingClientRect();
+    const after = !!rect && clientX > rect.left + rect.width / 2;
+
+    setRackOrder((prev) => {
+      const from = prev.indexOf(movedId);
+      const to = prev.indexOf(slotId);
+      if (from === -1 || to === -1) return prev;
+      const next = [...prev];
+      if (slotIsEmpty) {
+        [next[from], next[to]] = [next[to], next[from]];
+        return next;
       }
-      const targetTileId = target.slice("rack-tile:".length);
-      reorderRack(payload.rackTileId, targetTileId);
-    }
+      next.splice(from, 1);
+      next.splice(next.indexOf(slotId) + (after ? 1 : 0), 0, movedId);
+      return next;
+    });
+  }
+
+  // Id of the rack slot whose horizontal center is closest to clientX. Used
+  // when the pointer is over the rack but between slots, so the tile goes to
+  // the left or right slot depending on which side of the gap's midpoint it
+  // is on.
+  function nearestRackSlotId(rackEl: HTMLElement, clientX: number): string | undefined {
+    let best: string | undefined;
+    let bestDist = Infinity;
+    rackEl.querySelectorAll<HTMLElement>('[data-drop-target^="rack-tile:"]').forEach((slot) => {
+      const rect = slot.getBoundingClientRect();
+      const dist = Math.abs(clientX - (rect.left + rect.width / 2));
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = slot.dataset.dropTarget!.slice("rack-tile:".length);
+      }
+    });
+    return best;
   }
 
   // Moves rackTileId next to targetTileId. If the target slot is empty (its
@@ -565,11 +616,15 @@ export function Game({ username, gameId, connection, onBack, backLabel = "Retour
   // so tiles shift/swap out of the way on hover instead of only on drop.
   function liveReorderRack(clientX: number, clientY: number, payload: DragPayload) {
     if (payload.source !== "rack") return;
-    const target = document
-      .elementFromPoint(clientX, clientY)
-      ?.closest<HTMLElement>("[data-drop-target]")
-      ?.dataset.dropTarget;
-    if (!target?.startsWith("rack-tile:")) return;
+    const targetEl = document.elementFromPoint(clientX, clientY)?.closest<HTMLElement>("[data-drop-target]");
+    const target = targetEl?.dataset.dropTarget;
+    if (!targetEl || !target) return;
+    if (target === "rack") {
+      const nearest = nearestRackSlotId(targetEl, clientX);
+      if (nearest) reorderRack(payload.rackTileId, nearest);
+      return;
+    }
+    if (!target.startsWith("rack-tile:")) return;
     reorderRack(payload.rackTileId, target.slice("rack-tile:".length));
   }
 
