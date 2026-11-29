@@ -4,6 +4,7 @@ import type { GameConnection } from "../api/gameConnection";
 import { ZoomableBoard } from "../components/ZoomableBoard";
 import { Rack } from "../components/Rack";
 import { Tile } from "../components/Tile";
+import { BlankLetterPicker } from "../components/BlankLetterPicker";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { isThirdFor, playersFrom } from "../players";
 import { Ticker } from "../components/Ticker";
@@ -28,6 +29,12 @@ interface PendingDrag {
   pointerId: number;
   startX: number;
   startY: number;
+}
+
+interface BlankChoice {
+  row: number;
+  col: number;
+  rackTileId: string;
 }
 
 interface DragVisual {
@@ -195,6 +202,15 @@ export function Game({ username, gameId, connection, onBack, backLabel = "Retour
   const [exchangeSelection, setExchangeSelection] = useState<Set<string>>(new Set());
   const [rackOrder, setRackOrder] = useState<string[]>(() => readStoredRackOrder(gameId, username));
   const [drag, setDrag] = useState<DragVisual | null>(null);
+  // A blank dropped on the board, waiting for its letter to be picked.
+  const [blankChoice, setBlankChoiceState] = useState<BlankChoice | null>(null);
+  // Mirrors blankChoice so that two picks in a row (a click and a key press
+  // before the next render) cannot place the same blank twice.
+  const blankChoiceRef = useRef<BlankChoice | null>(null);
+  function setBlankChoice(choice: BlankChoice | null) {
+    blankChoiceRef.current = choice;
+    setBlankChoiceState(choice);
+  }
   const dragPendingRef = useRef<PendingDrag | null>(null);
   const [scoreAnim, setScoreAnim] = useState<ScoreAnim | null>(null);
   // "row,col" of each tile placed by the last move, used to halo the word on the board.
@@ -485,17 +501,28 @@ export function Game({ username, gameId, connection, onBack, backLabel = "Retour
     const rackTile = me.rack.find((t) => t.id === rackTileId);
     if (!rackTile) return;
 
-    let letter = rackTile.letter;
-    let isBlank = false;
-    if (letter === "") {
-      const chosen = window.prompt("Cette tuile est un joker : quelle lettre veux-tu jouer ?");
-      if (!chosen) return;
-      letter = chosen.trim().toUpperCase().slice(0, 1);
-      if (!letter) return;
-      isBlank = true;
+    if (rackTile.letter === "") {
+      // A blank: the tile is only placed once its letter has been picked.
+      setBlankChoice({ row, col, rackTileId });
+      return;
     }
 
-    setPending((prev) => [...prev, { row, col, letter, isBlank, rackTileId: rackTile.id }]);
+    setPending((prev) => [...prev, { row, col, letter: rackTile.letter, isBlank: false, rackTileId }]);
+  }
+
+  function pickBlankLetter(letter: string) {
+    const choice = blankChoiceRef.current;
+    if (!choice) return;
+    blankChoiceRef.current = null;
+    setBlankChoice(null);
+    // The game may have moved on while the picker was open.
+    if (!me?.rack.some((t) => t.id === choice.rackTileId)) return;
+    setPending((prev) => [...prev, { ...choice, letter, isBlank: true }]);
+  }
+
+  function cancelBlankChoice() {
+    blankChoiceRef.current = null;
+    setBlankChoice(null);
   }
 
   // Drag & drop is implemented with Pointer Events (not the HTML5 drag-and-drop
@@ -853,6 +880,8 @@ export function Game({ username, gameId, connection, onBack, backLabel = "Retour
           <Tile letter={drag.letter} isBlank={drag.isBlank} />
         </div>
       )}
+
+      {blankChoice && <BlankLetterPicker onPick={pickBlankLetter} onCancel={cancelBlankChoice} />}
 
       <div className="game__actions">
         {mode === "place" ? (
