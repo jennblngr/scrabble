@@ -8,6 +8,8 @@
 // The title is untrusted input: it is only ever read as a string, never
 // evaluated or passed to a shell.
 
+import { pathToFileURL } from 'node:url';
+
 const TYPES = ['feature', 'bugfix', 'refactoring', 'test', 'docs', 'chore'];
 const MAX_LENGTH = 72;
 
@@ -109,4 +111,4 @@ function main() {
   process.exit(1);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main();
+if (import.meta.url === pathToFileURL(process.argv[1]).href) main();
