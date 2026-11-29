@@ -27,6 +27,21 @@ jobs:
   docker:
     name: Docker build
     runs-on: ubuntu-latest
+    # Same Postgres major version as docker-compose.prod.yml.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: scrabble
+          POSTGRES_PASSWORD: ci-dummy-password
+          POSTGRES_DB: scrabble
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U scrabble -d scrabble"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
@@ -42,6 +57,40 @@ jobs:
           load: true
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      # An image can build and still crash on boot (missing file, bad import,
+      # schema that does not apply). Every value below is a dummy written
+      # here: no secret and no real credential.
+      - name: Start the image
+        run: |
+          docker run -d --name backend --network host \
+            -e DATABASE_URL=postgres://scrabble:ci-dummy-password@localhost:5432/scrabble \
+            -e SESSION_SECRET=ci-dummy-session-secret \
+            -e PLAYER1_USERNAME=alice \
+            -e PLAYER1_PASSWORD_HASH=ci-dummy-hash-1 \
+            -e PLAYER2_USERNAME=bob \
+            -e PLAYER2_PASSWORD_HASH=ci-dummy-hash-2 \
+            scrabble-backend:ci
+
+      - name: Wait for /api/health
+        run: |
+          for attempt in $(seq 1 30); do
+            if [ "$(docker inspect -f '{{.State.Running}}' backend)" != "true" ]; then
+              echo "The backend container exited during startup."
+              exit 1
+            fi
+            if response=$(curl -fs --max-time 2 http://localhost:4000/api/health); then
+              echo "Attempt $attempt: $response"
+              echo "$response" | grep -q '"ok":true' && exit 0
+            fi
+            sleep 2
+          done
+          echo "No healthy answer from /api/health after 60 seconds."
+          exit 1
+
+      - name: Show the backend logs
+        if: failure()
+        run: docker logs backend || true
 
   deploy:
     name: Deploy to VPS
