@@ -3,7 +3,15 @@ import { config } from "./config.js";
 import { allPlayers, loadAccounts } from "./accounts.js";
 import { applySchema } from "./db/schema.js";
 import { registerAuth, getUsernameFromRequest } from "./auth/auth.js";
-import { createNewGame, listGames, loadGame, markReminded, deleteGame, getMoveStats } from "./game/store.js";
+import {
+  createNewGame,
+  listGames,
+  loadGameFor,
+  markReminded,
+  deleteGame,
+  getMoveStats,
+  GameAccessError,
+} from "./game/store.js";
 import { MAX_PLAYERS } from "./game/gameEngine.js";
 import { saveSubscription, notifyUser } from "./push.js";
 import { setupSocket } from "./socket/index.js";
@@ -14,6 +22,12 @@ const app = Fastify({ logger: true });
 await applySchema();
 await loadAccounts();
 await registerAuth(app);
+
+// A game that does not exist and a game the player is not part of answer alike.
+app.setErrorHandler((err, _req, reply) => {
+  if (err instanceof GameAccessError) return reply.code(404).send({ error: err.message });
+  return reply.send(err);
+});
 
 // Silent: Docker's HEALTHCHECK calls this every 30 seconds and would drown the real logs.
 app.get("/api/health", { logLevel: "silent" }, async () => ({ ok: true }));
@@ -65,10 +79,7 @@ app.post<{ Params: { id: string } }>("/api/games/:id/remind", async (req, reply)
   const username = getUsernameFromRequest(req);
   if (!username) return reply.code(401).send({ error: "Non authentifié" });
 
-  const game = await loadGame(req.params.id);
-  if (!game.players.some((p) => p.username === username)) {
-    return reply.code(403).send({ error: "Accès refusé" });
-  }
+  const game = await loadGameFor(req.params.id, username);
   if (game.status === "finished" || game.currentPlayerId === username) {
     return reply.code(400).send({ error: "Impossible de relancer maintenant" });
   }
@@ -93,10 +104,8 @@ app.delete<{ Params: { id: string } }>("/api/games/:id", async (req, reply) => {
   const username = getUsernameFromRequest(req);
   if (!username) return reply.code(401).send({ error: "Non authentifié" });
 
-  // La suppression n'est pas limitée aux joueurs de la partie : l'appli est
-  // privée, et chaque joueur ne voit de toute façon que ses propres parties
-  // dans la liste.
-  await deleteGame(req.params.id);
+  const game = await loadGameFor(req.params.id, username);
+  await deleteGame(game.id);
   return { ok: true };
 });
 

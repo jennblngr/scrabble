@@ -61,12 +61,41 @@ export async function getMoveStats(username: string): Promise<MoveStats> {
   return { averageMoveScore: rows[0].average, bestMoveScore: rows[0].best };
 }
 
-export async function loadGame(id: string): Promise<InternalGame> {
+/** The game does not exist, or the player asking for it is not one of its players. */
+export class GameAccessError extends Error {
+  constructor() {
+    super("Partie introuvable.");
+  }
+}
+
+const GAME_ID_PATTERN = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/**
+ * The only way a player's request reaches a game: knowing its id is not
+ * enough. A malformed id, an unknown game and someone else's game fail the
+ * same way, so the answer does not tell whether the game exists.
+ */
+export async function loadGameFor(id: unknown, username: string): Promise<InternalGame> {
+  if (typeof id !== "string" || !GAME_ID_PATTERN.test(id)) throw new GameAccessError();
+  let game: InternalGame;
+  try {
+    game = await loadGame(id);
+  } catch (err) {
+    if (err instanceof GameNotFoundError) throw new GameAccessError();
+    throw err;
+  }
+  if (!game.players.some((p) => p.username === username)) throw new GameAccessError();
+  return game;
+}
+
+class GameNotFoundError extends Error {}
+
+async function loadGame(id: string): Promise<InternalGame> {
   const cached = cache.get(id);
   if (cached) return cached;
 
   const { rows } = await pool.query(`SELECT * FROM games WHERE id = $1`, [id]);
-  if (!rows[0]) throw new Error(`Game ${id} not found`);
+  if (!rows[0]) throw new GameNotFoundError(`Game ${id} not found`);
   const row = rows[0];
 
   const { rows: playerRows } = await pool.query(

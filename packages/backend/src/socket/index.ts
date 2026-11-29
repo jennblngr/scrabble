@@ -3,7 +3,7 @@ import { Server } from "socket.io";
 import type { FastifyInstance } from "fastify";
 import type { ClientToServerEvents, ServerToClientEvents } from "@scrabble/shared";
 import { getUsernameFromCookieHeader } from "../auth/auth.js";
-import { loadGame, persistGame, recordMove } from "../game/store.js";
+import { GameAccessError, loadGameFor, persistGame, recordMove } from "../game/store.js";
 import {
   applyExchange,
   applyPass,
@@ -45,12 +45,11 @@ export function setupSocket(app: FastifyInstance, httpServer: HttpServer) {
 
     socket.on("game:join", async (gameId) => {
       try {
-        if (!gameId) throw new Error("gameId manquant.");
-        const game = await loadGame(gameId);
+        const game = await loadGameFor(gameId, socket.username);
         socket.join(`game:${game.id}`);
         socket.emit("game:state", toPublicState(game));
       } catch (err) {
-        socket.emit("game:error", (err as Error).message);
+        socket.emit("game:error", errorMessage(err));
       }
     });
 
@@ -60,7 +59,7 @@ export function setupSocket(app: FastifyInstance, httpServer: HttpServer) {
 
     socket.on("game:place", async ({ gameId, tiles }) => {
       try {
-        const game = await loadGame(gameId);
+        const game = await loadGameFor(gameId, socket.username);
         const result = applyPlace(game, socket.username, tiles);
         await persistGame(game);
         await recordMove(game.id, socket.username, "place", tiles, result.words, result.totalScore);
@@ -76,7 +75,7 @@ export function setupSocket(app: FastifyInstance, httpServer: HttpServer) {
 
     socket.on("game:preview", async ({ gameId, tiles }) => {
       try {
-        const game = await loadGame(gameId);
+        const game = await loadGameFor(gameId, socket.username);
         socket.emit("game:preview", previewPlace(game, tiles));
       } catch {
         socket.emit("game:preview", null);
@@ -85,7 +84,7 @@ export function setupSocket(app: FastifyInstance, httpServer: HttpServer) {
 
     socket.on("game:pass", async ({ gameId }) => {
       try {
-        const game = await loadGame(gameId);
+        const game = await loadGameFor(gameId, socket.username);
         applyPass(game, socket.username);
         await persistGame(game);
         await recordMove(game.id, socket.username, "pass", null, null, 0);
@@ -97,7 +96,7 @@ export function setupSocket(app: FastifyInstance, httpServer: HttpServer) {
 
     socket.on("game:exchange", async ({ gameId, rackTileIds }) => {
       try {
-        const game = await loadGame(gameId);
+        const game = await loadGameFor(gameId, socket.username);
         applyExchange(game, socket.username, rackTileIds);
         await persistGame(game);
         await recordMove(game.id, socket.username, "exchange", rackTileIds, null, 0);
@@ -108,7 +107,11 @@ export function setupSocket(app: FastifyInstance, httpServer: HttpServer) {
     });
 
     socket.on("game:chat", ({ gameId, message }) => {
-      io.to(`game:${gameId}`).emit("game:chat", {
+      // Only a socket that joined the game, which game:join grants to its
+      // players alone, may talk in it.
+      const room = `game:${gameId}`;
+      if (!socket.rooms.has(room)) return;
+      io.to(room).emit("game:chat", {
         from: socket.username,
         message,
         at: new Date().toISOString(),
@@ -120,7 +123,7 @@ export function setupSocket(app: FastifyInstance, httpServer: HttpServer) {
 }
 
 function errorMessage(err: unknown): string {
-  if (err instanceof MoveError) return err.message;
+  if (err instanceof MoveError || err instanceof GameAccessError) return err.message;
   console.error(err);
   return "Une erreur est survenue.";
 }
