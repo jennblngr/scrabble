@@ -122,7 +122,7 @@ Pour déployer à la main depuis le VPS : `git fetch origin && git reset --hard 
 
 ### Aperçu du frontend par pull request (Cloudflare Pages)
 
-`.github/workflows/preview.yml` (**Preview**) construit le frontend de chaque PR et le publie sur Cloudflare Pages, à une adresse fixe par PR (`https://pr-<numéro>.<projet>.pages.dev`). Le lien vers la démo est posté en commentaire de la PR et mis à jour à chaque push. Il n'y a pas de backend derrière un aperçu : seule la démo (`#/demo`) y est jouable, la page de connexion affiche une erreur.
+`.github/workflows/preview.yml` (**Preview**) construit le frontend de chaque PR et le publie sur Cloudflare Pages, à une adresse fixe par PR (`https://pr-<numéro>.<projet>.pages.dev`). Le lien vers la démo est posté en commentaire de la PR et mis à jour à chaque push. À la fermeture de la PR, fusionnée ou non, l'aperçu est supprimé de Cloudflare et le commentaire l'indique. Il n'y a pas de backend derrière un aperçu : seule la démo (`#/demo`) y est jouable, la page de connexion affiche une erreur.
 
 Mise en place (une seule fois) :
 
